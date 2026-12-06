@@ -42,8 +42,18 @@ public class AdminController(IUnitOfWork unit, IPaymentService paymentService) :
 
         if (order == null) return BadRequest("No order with that Id");
 
+        // Orders made before payment checking existed may still say Pending: ask Stripe
+        if (order.Status == OrderStatus.Pending &&
+            (await paymentService.GetPaymentIntentStatus(order.PaymentIntentId)).Status == "succeeded")
+        {
+            order.Status = OrderStatus.PaymentReceived;
+        }
+
         if (order.Status == OrderStatus.Pending)
             return BadRequest("Payment not received for this order");
+
+        if (order.Status == OrderStatus.Refunded)
+            return BadRequest("Order has already been refunded");
 
         var result = await paymentService.RefundPayment(order.PaymentIntentId);
 

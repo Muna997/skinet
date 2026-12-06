@@ -15,6 +15,8 @@ import { CheckoutSuccess } from './features/checkout/checkout-success/checkout-s
 import { orderCompleteGuard } from './core/guards/order-complete-guard';
 import { OrderComponent } from './features/orders/order/order';
 import { OrderDetailed } from './features/orders/order-detailed/order-detailed';
+import { AdminComponent } from './features/admin/admin';
+import { adminGuard } from './core/guards/admin-guard';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent, pathMatch: 'full' },
@@ -41,6 +43,11 @@ export const routes: Routes = [
     path: 'orders/:id',
     component: OrderDetailed,
     canActivate: [authGuard],
+  },
+  {
+    path: 'admin',
+    component: AdminComponent,
+    canActivate: [authGuard, adminGuard],
   },
   { path: '**', redirectTo: 'not-found' },
 ];

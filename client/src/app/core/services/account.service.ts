@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Address, User } from '../../shared/models/user';
 import { map, tap } from 'rxjs';
 
@@ -40,4 +40,14 @@ export class AccountService {
       }),
     );
   }
+
+  isAdmin = computed(() => {
+    const roles = this.currentUser()?.roles;
+    if (!roles) return false;
+    if (Array.isArray(roles)) {
+      return roles.includes('Admin');
+    }
+
+    return roles === 'Admin';
+  });
 }

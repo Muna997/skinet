@@ -56,6 +56,12 @@ public class PaymentService : IPaymentService
         return result.Status;
     }
 
+    public async Task<(string Status, long Amount)> GetPaymentIntentStatus(string paymentIntentId)
+    {
+        var intent = await new PaymentIntentService().GetAsync(paymentIntentId);
+        return (intent.Status, intent.Amount);
+    }
+
     private async Task CreateUpdatePaymentIntentAsync(ShoppingCart cart,
         long total)
     {

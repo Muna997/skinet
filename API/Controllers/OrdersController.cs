@@ -11,7 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers;
 
 [Authorize]
-public class OrdersController(ICartService cartService, IUnitOfWork unit) : BaseApiController
+public class OrdersController(ICartService cartService, IUnitOfWork unit,
+    IPaymentService paymentService) : BaseApiController
 {
     [HttpPost]
     public async Task<ActionResult<Order>> CreateOrder(CreateOrderDto orderDto)
@@ -63,6 +64,15 @@ public class OrdersController(ICartService cartService, IUnitOfWork unit) : Base
             PaymentIntentId = cart.PaymentIntentId,
             BuyerEmail = email
         };
+
+        // No webhook locally: confirm the payment with Stripe ourselves.
+        // The client creates the order right after Stripe says "succeeded".
+        var (status, amount) = await paymentService.GetPaymentIntentStatus(cart.PaymentIntentId);
+        if (status == "succeeded")
+        {
+            var totalInCents = (long)Math.Round(order.GetTotal() * 100, MidpointRounding.AwayFromZero);
+            order.Status = totalInCents == amount ? OrderStatus.PaymentReceived : OrderStatus.PaymentMismatch;
+        }
 
         unit.Repository<Order>().Add(order);
 

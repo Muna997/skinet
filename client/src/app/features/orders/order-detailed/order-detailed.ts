@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { OrderService } from '../../../core/services/order.service';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Order } from '../../../shared/models/order';
 import { DatePipe, CurrencyPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,15 +12,7 @@ import { AdminService } from '../../../core/services/admin.service';
 
 @Component({
   selector: 'app-order-detailed',
-  imports: [
-    MatCardModule,
-    MatButtonModule,
-    RouterLink,
-    DatePipe,
-    CurrencyPipe,
-    AddressPipe,
-    PaymentCardPipe,
-  ],
+  imports: [MatCardModule, MatButtonModule, DatePipe, CurrencyPipe, AddressPipe, PaymentCardPipe],
   templateUrl: './order-detailed.html',
   styleUrl: './order-detailed.css',
 })

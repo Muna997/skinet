@@ -31,7 +31,8 @@ public class CouponService : ICouponService
             return new AppCoupon
             {
                 Name = promotionCode.Coupon.Name,
-                AmountOff = promotionCode.Coupon.AmountOff,
+                // Stripe sends cents (1000); the client works in dollars (10)
+                AmountOff = promotionCode.Coupon.AmountOff / 100m,
                 PercentOff = promotionCode.Coupon.PercentOff,
                 CouponId = promotionCode.Coupon.Id,
                 PromotionCode = promotionCode.Code

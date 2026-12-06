@@ -90,9 +90,10 @@ public class PaymentService : IPaymentService
 
         var coupon = await couponService.GetAsync(appCoupon.CouponId);
 
+        // Stripe's AmountOff is already in cents (e.g. 1000 = $10), same unit as amount
         if (coupon.AmountOff.HasValue)
         {
-            amount -= (long)coupon.AmountOff * 100;
+            amount -= Math.Min(coupon.AmountOff.Value, amount);
         }
 
         if (coupon.PercentOff.HasValue)

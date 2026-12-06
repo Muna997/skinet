@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Cart, CartItem } from '../../shared/models/cart';
+import { Cart, CartItem, Coupon } from '../../shared/models/cart';
 import { tap } from 'rxjs';
 import { Product } from '../../shared/models/product';
 import { DeliveryMethod } from '../../shared/models/deliveryMethod';
@@ -20,6 +20,9 @@ export class CartService {
         return total + item.quantity;
       }, 0) ?? 0,
   );
+  applyDiscount(code: string) {
+    return this.http.get<Coupon>(this.baseUrl + 'coupons/' + code);
+  }
   getCart(id: string) {
     return this.http
       .get<Cart>(this.baseUrl + 'cart?id=' + id)
@@ -107,7 +110,15 @@ export class CartService {
     }, 0);
 
     const shipping = selectedDelivery?.price ?? 0;
-    const discount = 0;
+    let discount = 0;
+    if (this.cart()?.coupon) {
+      if (this.cart()?.coupon?.amountOff) {
+        discount = this.cart()?.coupon?.amountOff ?? 0;
+      } else if (this.cart()?.coupon?.percentOff) {
+        const percentOff = this.cart()?.coupon?.percentOff ?? 0;
+        discount = (subtotal * percentOff) / 100;
+      }
+    }
     const total = subtotal + shipping - discount;
 
     return { subtotal, shipping, discount, total };

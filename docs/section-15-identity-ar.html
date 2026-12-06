@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>القسم 15 – الهوية وتسجيل الدخول</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
+  :root {
+    --ink: #1d2433; --muted: #5b6475; --line: #dde2ea;
+    --brand: #4f2bd1; --brand-soft: #efeafd;
+    --api: #0b7a5c; --api-soft: #e3f5ee;
+    --warn: #b4410b; --warn-soft: #fdf0e6;
+    --code-bg: #f5f6f9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Arial", sans-serif;
+    color: var(--ink); font-size: 11.5pt; line-height: 1.85; margin: 0;
+    background: #fff;
+  }
+  h1, h2, h3, h4 { line-height: 1.4; margin: 0; }
+  h1 { font-size: 26pt; color: var(--brand); }
+  h2 {
+    font-size: 17pt; color: var(--brand); margin: 26px 0 10px;
+    padding-bottom: 6px; border-bottom: 2px solid var(--brand-soft);
+    break-after: avoid;
+  }
+  h3 { font-size: 13.5pt; margin: 18px 0 6px; break-after: avoid; }
+  h4 { font-size: 12pt; margin: 12px 0 4px; color: var(--muted); break-after: avoid; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-inline-start: 22px; }
+  li { margin: 3px 0; }
+  code, pre, .ltr {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    direction: ltr; unicode-bidi: isolate;
+  }
+  code { unicode-bidi: bidi-override; direction: ltr; display: inline-block; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 9.5pt; }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; font-size: 8.8pt; line-height: 1.55; text-align: left;
+    white-space: pre-wrap; word-break: break-word; margin: 8px 0;
+  }
+  pre .c { color: #6a7385; }
+  .file { break-after: avoid;
+    display: inline-block; direction: ltr; font-family: "SF Mono", Menlo, monospace;
+    font-size: 8.8pt; background: var(--brand-soft); color: var(--brand);
+    padding: 1px 8px; border-radius: 4px; margin-top: 6px;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: right; vertical-align: top; }
+  th { background: var(--brand-soft); color: var(--brand); }
+  td code { font-size: 8.8pt; }
+  .box { border-radius: 8px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
+  .tip  { background: var(--brand-soft); border-inline-start: 4px solid var(--brand); }
+  .api  { background: var(--api-soft);   border-inline-start: 4px solid var(--api); }
+  .warn { background: var(--warn-soft);  border-inline-start: 4px solid var(--warn); }
+  .box b.t { display: block; margin-bottom: 2px; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .cover .sub { font-size: 15pt; color: var(--muted); margin-top: 10px; }
+  .cover .meta { margin-top: 40px; font-size: 11pt; color: var(--muted); }
+  .cover .tag { display: inline-block; margin: 4px; padding: 4px 12px; border-radius: 20px; background: var(--brand-soft); color: var(--brand); font-size: 10pt; }
+  .page-break { break-before: page; }
+  .toc ol { font-size: 12pt; line-height: 2.1; padding-inline-start: 36px; }
+  .diagram { direction: ltr; unicode-bidi: isolate; width: 100%; margin: 10px 0; break-inside: avoid; }
+  .step { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; break-inside: avoid; }
+  .num { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; text-align: center; font-weight: bold; line-height: 26px; font-size: 10pt; }
+</style>
+</head><body>
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <h1>القسم 15: الهوية وتسجيل الدخول</h1>
+  <div class="sub">Client – Identity في مشروع Skinet</div>
+  <div class="sub">شرح مفصّل لكل جزء: من الـ API والكوكيز إلى الـ Service والـ Interceptor والـ Guards والـ Components والعلاقات بينها</div>
+  <div class="meta">
+    <span class="tag">ASP.NET Identity</span><span class="tag">Cookies</span><span class="tag">withCredentials</span>
+    <span class="tag">Reactive Forms</span><span class="tag">FormBuilder</span><span class="tag">Validators</span>
+    <span class="tag">forkJoin</span><span class="tag">CanActivateFn</span><span class="tag">returnUrl</span>
+    <span class="tag">ControlValueAccessor</span><span class="tag">mat-menu</span>
+  </div>
+</section>
+
+<!-- ============ TOC ============ -->
+<section class="page-break toc">
+  <h2>المحتويات</h2>
+  <ol>
+    <li>الصورة الكبيرة: كيف يعمل تسجيل الدخول بالكوكيز</li>
+    <li>ماذا يعطينا الـ Backend (الـ API)</li>
+    <li>الـ Model: <code dir="ltr">user.ts</code></li>
+    <li><code dir="ltr">AccountService</code> سطرًا بسطر</li>
+    <li>الـ Auth Interceptor و <code dir="ltr">withCredentials</code></li>
+    <li>صفحة Login (أول Reactive Form)</li>
+    <li>صفحة Register وأخطاء الـ API</li>
+    <li>الهيدر: المستخدم والقائمة و Logout</li>
+    <li><code dir="ltr">InitService</code> و <code dir="ltr">forkJoin</code></li>
+    <li>الـ Guards: <code dir="ltr">authGuard</code> و <code dir="ltr">emptyCartGuard</code> و <code dir="ltr">returnUrl</code></li>
+    <li>الـ Component القابل لإعادة الاستخدام: <code dir="ltr">TextInput</code></li>
+    <li>العلاقات بين الأجزاء (من يستخدم من)</li>
+    <li>سيناريوهات كاملة: ماذا يحدث عند كل خطوة</li>
+    <li>الـ Routing والتنسيقات (Styles)</li>
+    <li>أخطاء وقعنا فيها وماذا تعلّمنا منها</li>
+    <li>ملخص المفاهيم الجديدة</li>
+  </ol>
+</section>
+
+<!-- ============ 1 ============ -->
+<section class="page-break">
+  <h2>1. الصورة الكبيرة: كيف يعمل تسجيل الدخول بالكوكيز</h2>
+  <p>الهدف من هذا القسم: أن يستطيع المستخدم <b>إنشاء حساب</b> و<b>تسجيل الدخول</b> و<b>تسجيل الخروج</b>، وأن يرى الهيدر اسمه (إيميله) عندما يكون مسجّلًا، وأن تُحمى صفحة الدفع <code dir="ltr">/checkout</code> فلا يدخلها إلا مستخدم مسجّل وعنده منتجات في السلة.</p>
+
+  <h3>ما هي الكوكي (Cookie) ولماذا نستخدمها؟</h3>
+  <p>عندما تسجّلين الدخول، الـ API لا يرجع لك "توكن" تحفظينه بنفسك. بدلًا من ذلك يرسل في الرد ترويسة <code dir="ltr">Set-Cookie</code>، فيحفظ <b>المتصفح نفسه</b> كوكي اسمها <code dir="ltr">.AspNetCore.Identity.Application</code>. بعدها، في كل طلب لنفس الـ API، المتصفح يرسل هذه الكوكي تلقائيًا، والـ API يعرف منها من أنتِ.</p>
+  <ul>
+    <li><b>ميزة:</b> لا نكتب أي كود لحفظ التوكن أو إرساله، والكوكي من نوع <code dir="ltr">HttpOnly</code> فلا يستطيع JavaScript قراءتها (أكثر أمانًا ضد سرقة التوكن).</li>
+    <li><b>شرط مهم:</b> Angular على <code dir="ltr">localhost:4200</code> والـ API على <code dir="ltr">localhost:5001</code>، أي <b>Origin مختلف</b>. المتصفح لا يحفظ ولا يرسل الكوكي بين Origins مختلفة إلا إذا كان الطلب فيه <code dir="ltr">withCredentials: true</code> <b>و</b> الـ API يسمح بذلك (<code dir="ltr">AllowCredentials()</code> في CORS).</li>
+  </ul>
+
+  <svg class="diagram" direction="ltr" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" font-family="Menlo, monospace" font-size="12">
+    <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker></defs>
+    <rect x="10" y="20" width="250" height="260" rx="10" fill="#efeafd" stroke="#4f2bd1"/>
+    <text x="135" y="44" text-anchor="middle" fill="#4f2bd1" font-weight="bold">Browser (localhost:4200)</text>
+    <rect x="30" y="60" width="210" height="40" rx="6" fill="#fff" stroke="#4f2bd1"/><text x="135" y="85" text-anchor="middle">Login / Register</text>
+    <rect x="30" y="110" width="210" height="40" rx="6" fill="#fff" stroke="#4f2bd1"/><text x="135" y="135" text-anchor="middle">AccountService</text>
+    <rect x="30" y="160" width="210" height="40" rx="6" fill="#fff" stroke="#4f2bd1"/><text x="135" y="185" text-anchor="middle">authInterceptor</text>
+    <rect x="30" y="215" width="210" height="50" rx="6" fill="#fdf0e6" stroke="#b4410b"/>
+    <text x="135" y="236" text-anchor="middle" fill="#b4410b">Cookie jar</text>
+    <text x="135" y="254" text-anchor="middle" fill="#b4410b" font-size="10">.AspNetCore.Identity.Application</text>
+    <rect x="460" y="20" width="250" height="260" rx="10" fill="#e3f5ee" stroke="#0b7a5c"/>
+    <text x="585" y="44" text-anchor="middle" fill="#0b7a5c" font-weight="bold">.NET API (localhost:5001)</text>
+    <rect x="480" y="60" width="210" height="40" rx="6" fill="#fff" stroke="#0b7a5c"/><text x="585" y="85" text-anchor="middle">CORS AllowCredentials</text>
+    <rect x="480" y="110" width="210" height="40" rx="6" fill="#fff" stroke="#0b7a5c"/><text x="585" y="135" text-anchor="middle">MapIdentityApi: /login</text>
+    <rect x="480" y="160" width="210" height="40" rx="6" fill="#fff" stroke="#0b7a5c"/><text x="585" y="185" text-anchor="middle">AccountController</text>
+    <rect x="480" y="215" width="210" height="50" rx="6" fill="#fff" stroke="#0b7a5c"/><text x="585" y="245" text-anchor="middle">SQL Server (Users)</text>
+    <line x1="240" y1="170" x2="478" y2="120" stroke="#5b6475" marker-end="url(#a1)"/>
+    <text x="360" y="128" text-anchor="middle" fill="#5b6475" font-size="10">POST login?useCookies=true</text>
+    <line x1="478" y1="140" x2="242" y2="232" stroke="#b4410b" stroke-dasharray="4 3" marker-end="url(#a1)"/>
+    <text x="360" y="198" text-anchor="middle" fill="#b4410b" font-size="10">Set-Cookie</text>
+    <line x1="242" y1="252" x2="478" y2="185" stroke="#0b7a5c" marker-end="url(#a1)"/>
+    <text x="360" y="245" text-anchor="middle" fill="#0b7a5c" font-size="10">every request sends cookie</text>
+  </svg>
+
+  <h3>أين تُحفظ معلومات المستخدم؟</h3>
+  <table>
+    <tr><th>المكان</th><th>ماذا يحفظ</th><th>من يكتبه</th></tr>
+    <tr><td>SQL Server (جدول المستخدمين)</td><td>الحساب نفسه: الاسم، الإيميل، كلمة المرور مشفّرة (hash)</td><td>الـ API عند Register</td></tr>
+    <tr><td>كوكي المتصفح</td><td>"تذكرة" تثبت أنكِ مسجّلة الدخول</td><td>الـ API عند Login، ويمسحها عند Logout</td></tr>
+    <tr><td><code dir="ltr">AccountService.currentUser</code> (signal)</td><td>نسخة من بيانات المستخدم في ذاكرة Angular ليقرأها الهيدر وغيره</td><td><code dir="ltr">getUserInfo()</code></td></tr>
+  </table>
+  <div class="box tip"><b class="t">الفكرة الأهم</b>الـ signal مجرد <b>ذاكرة</b> سريعة في Angular وتضيع عند تحديث الصفحة. أما <b>مصدر الحقيقة</b> عن "هل المستخدم مسجّل؟" فهو الكوكي عند الـ API. لهذا نعيد تحميل المستخدم عند تشغيل التطبيق (InitService)، والـ Guard يسأل السيرفر إذا كان الـ signal فارغًا.</div>
+
+  <h3>الأجزاء التي بنيناها</h3>
+  <table>
+    <tr><th>الملف</th><th>النوع</th><th>وظيفته باختصار</th></tr>
+    <tr><td><code dir="ltr">shared/models/user.ts</code></td><td>Model</td><td>شكل بيانات <code dir="ltr">User</code> و <code dir="ltr">Address</code></td></tr>
+    <tr><td><code dir="ltr">core/services/account.service.ts</code></td><td>Service</td><td>كل طلبات الحساب + <code dir="ltr">currentUser</code></td></tr>
+    <tr><td><code dir="ltr">core/interceptors/auth-interceptor.ts</code></td><td>Interceptor</td><td>يضيف <code dir="ltr">withCredentials</code> لكل طلب</td></tr>
+    <tr><td><code dir="ltr">core/services/init.service.ts</code></td><td>Service</td><td>يحمّل السلة والمستخدم معًا عند التشغيل</td></tr>
+    <tr><td><code dir="ltr">core/guards/auth-guard.ts</code></td><td>Guard</td><td>يمنع غير المسجّلين من صفحة معيّنة</td></tr>
+    <tr><td><code dir="ltr">core/guards/empty-cart-guard.ts</code></td><td>Guard</td><td>يمنع فتح الدفع والسلة فارغة</td></tr>
+    <tr><td><code dir="ltr">features/account/login</code></td><td>Component</td><td>صفحة تسجيل الدخول</td></tr>
+    <tr><td><code dir="ltr">features/account/register</code></td><td>Component</td><td>صفحة إنشاء الحساب</td></tr>
+    <tr><td><code dir="ltr">features/checkout</code></td><td>Component</td><td>صفحة مؤقتة محمية (تُبنى في القسم 16)</td></tr>
+    <tr><td><code dir="ltr">shared/components/text-input</code></td><td>Component</td><td>حقل إدخال موحّد يعمل مع <code dir="ltr">formControlName</code></td></tr>
+    <tr><td><code dir="ltr">layout/header</code></td><td>Component (تعديل)</td><td>يعرض الإيميل وقائمة أو أزرار الدخول</td></tr>
+  </table>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="page-break">
+  <h2>2. ماذا يعطينا الـ Backend (الـ API)</h2>
+  <p>الـ Backend مبني بـ <b>ASP.NET Identity</b>. جزء من الـ endpoints يأتي جاهزًا من Microsoft (<code dir="ltr">MapIdentityApi</code>)، وجزء كتبناه في <code dir="ltr">AccountController</code>.</p>
+
+  <h3>الـ Endpoints</h3>
+  <table>
+    <tr><th>الطلب</th><th>الـ Body</th><th>الرد</th><th>من أين؟</th></tr>
+    <tr><td><code dir="ltr">POST /api/account/register</code></td><td><code dir="ltr">{firstName, lastName, email, password}</code></td><td><code dir="ltr">200</code> بدون body، أو <code dir="ltr">400</code> مع <code dir="ltr">errors</code></td><td>AccountController</td></tr>
+    <tr><td><code dir="ltr">POST /api/login?useCookies=true</code></td><td><code dir="ltr">{email, password}</code></td><td><code dir="ltr">200</code> بدون body + <code dir="ltr">Set-Cookie</code>، أو <code dir="ltr">401</code></td><td>MapIdentityApi</td></tr>
+    <tr><td><code dir="ltr">GET /api/account/user-info</code></td><td>—</td><td><code dir="ltr">200</code> مع المستخدم، أو <code dir="ltr">204</code> إذا غير مسجّل</td><td>AccountController</td></tr>
+    <tr><td><code dir="ltr">GET /api/account/auth-status</code></td><td>—</td><td><code dir="ltr">{ isAuthenticated: true/false }</code></td><td>AccountController</td></tr>
+    <tr><td><code dir="ltr">POST /api/account/logout</code></td><td><code dir="ltr">{}</code></td><td><code dir="ltr">204</code> (يحتاج تسجيل دخول)</td><td>AccountController</td></tr>
+    <tr><td><code dir="ltr">POST /api/account/address</code></td><td>العنوان</td><td>العنوان المحفوظ (نستخدمه في القسم 16)</td><td>AccountController</td></tr>
+  </table>
+
+  <h3>إعداد Identity في <code dir="ltr">Program.cs</code></h3>
+  <div class="file">API/Program.cs</div>
+<pre>builder.Services.AddIdentityApiEndpoints&lt;AppUser&gt;()
+    .AddRoles&lt;IdentityRole&gt;()
+    .AddEntityFrameworkStores&lt;StoreContext&gt;();
+
+app.UseCors(x =&gt; x
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .AllowCredentials()          <span class="c">// allows cookies from another origin</span>
+    .WithOrigins("http://localhost:4200", "https://localhost:4200"));
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGroup("api").MapIdentityApi&lt;AppUser&gt;();   <span class="c">// gives /api/login, ...</span></pre>
+  <ul>
+    <li><code dir="ltr">AddIdentityApiEndpoints</code>: يفعّل نظام المستخدمين ويجهّز endpoints جاهزة مثل <code dir="ltr">/login</code>.</li>
+    <li><code dir="ltr">MapGroup("api")</code>: لهذا يصبح الرابط <code dir="ltr">/api/login</code> وليس <code dir="ltr">/api/account/login</code>.</li>
+    <li><code dir="ltr">AllowCredentials()</code> مع <code dir="ltr">WithOrigins(...)</code>: بدونها المتصفح يرفض الكوكي حتى لو أرسلنا <code dir="ltr">withCredentials</code>. (لا يمكن استخدام <code dir="ltr">AllowAnyOrigin</code> مع الكوكيز.)</li>
+  </ul>
+
+  <h3>الـ User في C#</h3>
+  <div class="file">Core/Entities/AppUser.cs</div>
+<pre>public class AppUser : IdentityUser       <span class="c">// Email, UserName, PasswordHash ... from Identity</span>
+{
+    public string? FirstName { get; set; }
+    public string? LastName { get; set; }
+    public Address? Address { get; set; }
+}</pre>
+
+  <h3>Register في الـ Controller</h3>
+  <div class="file">API/Controllers/AccountController.cs</div>
+<pre>[HttpPost("register")]
+public async Task&lt;ActionResult&gt; Register(RegisterDto registerDto)
+{
+    var user = new AppUser
+    {
+        FirstName = registerDto.FirstName,
+        LastName = registerDto.LastName,
+        Email = registerDto.Email,
+        UserName = registerDto.Email        <span class="c">// login uses the email as user name</span>
+    };
+
+    var result = await signInManager.UserManager.CreateAsync(user, registerDto.Password);
+
+    if (!result.Succeeded)
+    {
+        foreach (var error in result.Errors)
+            ModelState.AddModelError(error.Code, error.Description);
+        return ValidationProblem();          <span class="c">// 400 + { errors: {...} }</span>
+    }
+    return Ok();
+}</pre>
+
+  <h3>user-info و auth-status</h3>
+<pre>[HttpGet("user-info")]
+public async Task&lt;ActionResult&gt; GetUserInfo()
+{
+    if (User.Identity?.IsAuthenticated == false) return NoContent();   <span class="c">// 204</span>
+    var user = await signInManager.UserManager.GetUserByEmailWithAddress(User);
+    return Ok(new {
+        user.FirstName, user.LastName, user.Email,
+        Address = user.Address?.ToDto(),
+        Roles = User.FindFirstValue(ClaimTypes.Role)
+    });
+}
+
+[HttpGet("auth-status")]
+public ActionResult GetAuthState()
+{
+    return Ok(new { IsAuthenticated = User.Identity?.IsAuthenticated ?? false });
+}</pre>
+  <p><code dir="ltr">User</code> هنا ليس من قاعدة البيانات مباشرة، بل هو المستخدم الذي استخرجه ASP.NET <b>من الكوكي</b>. لهذا إذا لم تصل الكوكي، يعتبرك الـ API غير مسجّلة ويرجع <code dir="ltr">204</code>.</p>
+
+  <h3>شكل الـ JSON الذي يصلنا</h3>
+<pre>{
+  "firstName": "Bob",
+  "lastName": "Bobbity",
+  "email": "bob@test.com",
+  "address": { "line1": "...", "line2": null, "city": "...",
+               "state": "...", "postalCode": "...", "country": "..." },
+  "roles": "Admin"
+}</pre>
+  <p>لاحظي أن الأسماء في C# بـ <b>PascalCase</b> (<code dir="ltr">FirstName</code>) لكنها تصل بـ <b>camelCase</b> (<code dir="ltr">firstName</code>)، لأن .NET يحوّلها تلقائيًا عند كتابة الـ JSON.</p>
+
+  <h3>قواعد كلمة المرور وشكل الخطأ</h3>
+  <p>Identity يفرض افتراضيًا: 6 أحرف على الأقل، حرف كبير، حرف صغير، رقم، <b>ورمز</b> (مثل <code dir="ltr">@ $ !</code>). إذا خالفتِ القواعد:</p>
+<pre>{
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": {
+    "PasswordRequiresNonAlphanumeric": ["Passwords must have at least one non alphanumeric character."],
+    "DuplicateUserName": ["Username 'bob@test.com' is already taken."]
+  }
+}</pre>
+  <div class="box api"><b class="t">401 مع "detail": "Failed"</b>هذا رد <code dir="ltr">/login</code> عندما يكون الإيميل أو كلمة المرور خطأ. ليس خطأ في الكود. (لو كان الحساب مقفلًا بعد محاولات كثيرة لكان <code dir="ltr">"LockedOut"</code>.)</div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="page-break">
+  <h2>3. الـ Model: <code dir="ltr">user.ts</code></h2>
+  <div class="file">client/src/app/shared/models/user.ts</div>
+<pre>export interface User {
+  firstName: string;
+  lastName: string;
+  email: string;
+  address: Address;
+  roles: string | string[];
+}
+export interface Address {
+  line1: string;
+  line2?: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}</pre>
+  <h3>شرح كل قرار</h3>
+  <ul>
+    <li><b>الاسم <code dir="ltr">User</code> بحرف كبير:</b> أسماء الأنواع (types/interfaces) تبدأ بحرف كبير مثل <code dir="ltr">Product</code> و <code dir="ltr">Cart</code>، حتى لا نخلط بينها وبين المتغيرات (<code dir="ltr">user: User</code>).</li>
+    <li><b><code dir="ltr">Address</code> نوع منفصل ومُصدَّر:</b> لأننا سنحتاجه وحده لاحقًا (صفحة الدفع، و <code dir="ltr">updateAddress(address: Address)</code>). لو كتبناه داخل <code dir="ltr">User</code> مباشرة لما استطعنا استخدامه وحده.</li>
+    <li><b><code dir="ltr">line2?: string</code>:</b> علامة <code dir="ltr">?</code> تعني "اختياري". كتابة <code dir="ltr">line2: null</code> خطأ، لأنها تعني "لا يقبل إلا null" فيرفض أي نص.</li>
+    <li><b><code dir="ltr">roles: string | string[]</code>:</b> الـ <code dir="ltr">|</code> اسمه Union، أي "إما نص واحد أو مصفوفة نصوص"، لأن الـ API قد يرجع <code dir="ltr">"Admin"</code> أو <code dir="ltr">["Admin","Customer"]</code>. سنحتاجه في القسم 21.</li>
+    <li><b>interface أو type؟</b> المدرّس يستخدم <code dir="ltr">type</code> ونحن استخدمنا <code dir="ltr">interface</code>. لهذا الاستخدام كلاهما يعمل بنفس الطريقة.</li>
+  </ul>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="page-break">
+  <h2>4. <code dir="ltr">AccountService</code> سطرًا بسطر</h2>
+  <div class="file">client/src/app/core/services/account.service.ts</div>
+<pre>@Injectable({ providedIn: 'root' })
+export class AccountService {
+  private http = inject(HttpClient);
+  currentUser = signal&lt;User | null&gt;(null);
+  baseUrl = 'https://localhost:5001/api/';
+
+  login(values: any) {
+    let params = new HttpParams();
+    params = params.append('useCookies', true);
+    return this.http.post&lt;User&gt;(this.baseUrl + 'login', values, { params });
+  }
+  register(values: any) {
+    return this.http.post&lt;User&gt;(this.baseUrl + 'account/register', values);
+  }
+  getUserInfo() {
+    return this.http.get&lt;User&gt;(this.baseUrl + 'account/user-info').pipe(
+      map((res) =&gt; {
+        this.currentUser.set(res);
+        return res;
+      }),
+    );
+  }
+  logout() {
+    return this.http.post(this.baseUrl + 'account/logout', {});
+  }
+  getAuthState() {
+    return this.http.get&lt;{ isAuthenticated: boolean }&gt;(this.baseUrl + 'account/auth-status');
+  }
+}</pre>
+
+  <h3><code dir="ltr">currentUser = signal&lt;User | null&gt;(null)</code></h3>
+  <p>نفس فكرة <code dir="ltr">cart</code> في <code dir="ltr">CartService</code>: مكان واحد يحمل المستخدم الحالي. يبدأ <code dir="ltr">null</code> (لا أحد مسجّل). أي Component يقرأ <code dir="ltr">currentUser()</code> يتحدّث تلقائيًا عندما تتغير القيمة، مثل الهيدر.</p>
+
+  <h3><code dir="ltr">login</code> و <code dir="ltr">HttpParams</code></h3>
+  <ul>
+    <li><code dir="ltr">HttpParams</code> طريقة Angular لبناء الـ query string. النتيجة: <code dir="ltr">.../login?useCookies=true</code>.</li>
+    <li><b>لماذا <code dir="ltr">params = params.append(...)</code>؟</b> لأن <code dir="ltr">HttpParams</code> <b>immutable</b> (غير قابل للتعديل): <code dir="ltr">append</code> لا يغيّر الكائن، بل يرجع كائنًا جديدًا. لو كتبنا <code dir="ltr">params.append(...)</code> وحدها لضاعت النتيجة.</li>
+    <li>بدون <code dir="ltr">useCookies=true</code> يرجع الـ API توكن في الـ body بدل الكوكي، وطريقتنا كلها مبنية على الكوكي.</li>
+    <li>الـ API يرجع body فارغًا، لذلك <code dir="ltr">login</code> <b>لا</b> يضع شيئًا في <code dir="ltr">currentUser</code>. هذا عمل <code dir="ltr">getUserInfo</code>.</li>
+  </ul>
+
+  <h3><code dir="ltr">getUserInfo</code> و <code dir="ltr">map</code></h3>
+  <ul>
+    <li><code dir="ltr">.pipe(...)</code> يقبل فقط <b>operators</b> من RxJS مثل <code dir="ltr">map</code> و <code dir="ltr">tap</code>، وليس دالة عادية.</li>
+    <li><code dir="ltr">map</code> يأخذ القيمة ويرجع قيمة جديدة <b>تُمرَّر</b> لمن يعمل subscribe. لهذا يجب <code dir="ltr">return res</code> وإلا يستلم المشترك <code dir="ltr">undefined</code>.</li>
+    <li>الفرق مع <code dir="ltr">tap</code>: <code dir="ltr">tap</code> ينفّذ شيئًا جانبيًا ويمرّر القيمة كما هي تلقائيًا. هنا كان <code dir="ltr">tap</code> سيعمل أيضًا، لكن المدرّس استخدم <code dir="ltr">map</code>.</li>
+    <li>عندما يرجع الـ API <code dir="ltr">204</code> (غير مسجّل)، تصبح القيمة <code dir="ltr">null</code> فيُوضع <code dir="ltr">null</code> في <code dir="ltr">currentUser</code>، وهذا صحيح.</li>
+  </ul>
+
+  <h3>لماذا كل الدوال <b>ترجع</b> ولا تعمل subscribe؟</h3>
+  <p>في <code dir="ltr">CartService</code> كانت <code dir="ltr">addItemToCart</code> تعمل <code dir="ltr">subscribe</code> بنفسها، لأن لا أحد يحتاج النتيجة. هنا الـ Component يحتاج أن يعرف <b>متى</b> انتهى الطلب و<b>هل</b> نجح (لينتقل لصفحة أخرى أو يعرض الأخطاء)، فنرجع الـ Observable ويعمل الـ Component الـ subscribe.</p>
+
+  <h3><code dir="ltr">getAuthState</code></h3>
+  <p><code dir="ltr">&lt;{ isAuthenticated: boolean }&gt;</code> نوع مكتوب مباشرة (inline) بدون إنشاء interface، لأنه صغير ويُستخدم في مكان واحد. نستخدمه في الـ Guard.</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="page-break">
+  <h2>5. الـ Auth Interceptor و <code dir="ltr">withCredentials</code></h2>
+  <div class="file">client/src/app/core/interceptors/auth-interceptor.ts</div>
+<pre>export const authInterceptor: HttpInterceptorFn = (req, next) =&gt; {
+  const auth = req.clone({
+    withCredentials: true,
+  });
+  return next(auth);
+};</pre>
+  <div class="file">client/src/app/app.config.ts</div>
+<pre>provideHttpClient(withInterceptors([errorInterceptor, loadingInterceptor, authInterceptor])),</pre>
+
+  <h3>لماذا نحتاجه؟</h3>
+  <p>كما شرحنا: بين <code dir="ltr">4200</code> و <code dir="ltr">5001</code> المتصفح لا يحفظ الكوكي من الرد ولا يرسلها في الطلب إلا إذا كان <code dir="ltr">withCredentials: true</code>. بدلًا من كتابته في كل دالة (وننسى واحدة، كما حدث مع <code dir="ltr">getUserInfo</code> في المحاولة الأولى)، نكتبه <b>مرة واحدة</b> في interceptor يمر عليه كل طلب.</p>
+
+  <h3>لماذا <code dir="ltr">clone</code>؟</h3>
+  <ul>
+    <li>الطلب <code dir="ltr">req</code> <b>immutable</b> مثل <code dir="ltr">HttpParams</code>، لا يمكن كتابة <code dir="ltr">req.withCredentials = true</code>.</li>
+    <li><code dir="ltr">req.clone({...})</code> يصنع نسخة جديدة مع التغيير، والأصلي يبقى كما هو.</li>
+    <li>يجب تمرير <b>النسخة</b> إلى <code dir="ltr">next(auth)</code>. لو مرّرنا <code dir="ltr">next(req)</code> تُصنع النسخة ولا تُستخدم، ويذهب الطلب بدون الكوكي.</li>
+  </ul>
+  <div class="box tip"><b class="t">كيف تتأكدين أنه يعمل</b>بعد Login: في DevTools ← Application ← Cookies تجدين <code dir="ltr">.AspNetCore.Identity.Application</code>، وفي Network يرجع <code dir="ltr">user-info</code> بـ <code dir="ltr">200</code> مع بياناتك بدل <code dir="ltr">204</code>.</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="page-break">
+  <h2>6. صفحة Login (أول Reactive Form)</h2>
+  <div class="file">client/src/app/features/account/login/login.ts</div>
+<pre>export class Login implements OnInit {
+  private fb = inject(FormBuilder);
+  private accountService = inject(AccountService);
+  private router = inject(Router);
+  private activatedRoute = inject(ActivatedRoute);
+  returnUrl = '/shop';
+  form!: FormGroup;
+
+  ngOnInit(): void {
+    const url = this.activatedRoute.snapshot.queryParams['returnUrl'];
+    if (url) {
+      this.returnUrl = url;
+    }
+    this.loginForm();
+  }
+
+  loginForm() {
+    this.form = this.fb.group({
+      email: ['', Validators.required],
+      password: ['', Validators.required],
+    });
+  }
+
+  onSubmit() {
+    this.accountService.login(this.form.value).subscribe({
+      next: () =&gt; {
+        this.accountService.getUserInfo().subscribe({});
+        this.router.navigateByUrl(this.returnUrl);
+      },
+    });
+  }
+}</pre>
+  <div class="file">client/src/app/features/account/login/login.html</div>
+<pre>&lt;mat-card class="max-w-lg mx-auto mt-32 p-8 bg-white"&gt;
+  &lt;form [formGroup]="form" (ngSubmit)="onSubmit()"&gt;
+    &lt;div class="text-center mb-6"&gt;
+      &lt;h1 class="text-3xl font-semibold text-primary"&gt;Login&lt;/h1&gt;
+    &lt;/div&gt;
+    &lt;app-text-input label="Email address" formControlName="email" /&gt;
+    &lt;app-text-input label="Password" type="password" formControlName="password" /&gt;
+    &lt;button mat-flat-button type="submit" class="w-full py-2"&gt;Sign in&lt;/button&gt;
+  &lt;/form&gt;
+&lt;/mat-card&gt;</pre>
+
+  <h3>Reactive Forms مقابل ngModel</h3>
+  <table>
+    <tr><th></th><th>Template-driven (<code dir="ltr">ngModel</code>)</th><th>Reactive (<code dir="ltr">FormGroup</code>)</th></tr>
+    <tr><td>أين يُعرَّف الفورم؟</td><td>في الـ HTML</td><td>في الـ TS</td></tr>
+    <tr><td>الـ Module</td><td><code dir="ltr">FormsModule</code></td><td><code dir="ltr">ReactiveFormsModule</code></td></tr>
+    <tr><td>استخدمناه في</td><td>كمية المنتج في Product Details</td><td>Login و Register</td></tr>
+    <tr><td>مناسب لـ</td><td>حقل أو حقلين بسيطين</td><td>فورم كامل مع validation</td></tr>
+  </table>
+
+  <h3>القطع الجديدة</h3>
+  <ul>
+    <li><code dir="ltr">FormBuilder</code> (<code dir="ltr">fb</code>): أداة تختصر إنشاء الفورم. <code dir="ltr">fb.group({...})</code> يصنع <code dir="ltr">FormGroup</code>، وكل مفتاح فيه <code dir="ltr">FormControl</code>.</li>
+    <li><code dir="ltr">['', Validators.required]</code>: القيمة الأولى فارغة، ثم القاعدة: "مطلوب".</li>
+    <li><b>أسماء الـ controls = أسماء الـ API:</b> <code dir="ltr">form.value</code> يُرسل كما هو كـ body، أي <code dir="ltr">{ email, password }</code>. لو كتبنا <code dir="ltr">userName</code> أو <code dir="ltr">passWord</code> لرفض الـ API (الأسماء حساسة لحالة الأحرف).</li>
+    <li><code dir="ltr">[formGroup]="form"</code>: يربط الـ <code dir="ltr">&lt;form&gt;</code> بالفورم في الـ TS.</li>
+    <li><code dir="ltr">formControlName="email"</code>: يربط الحقل بالـ control بنفس الاسم.</li>
+    <li><code dir="ltr">(ngSubmit)</code>: حدث إرسال الفورم (زر <code dir="ltr">type="submit"</code> أو Enter).</li>
+  </ul>
+
+  <h3>لماذا <code dir="ltr">ngOnInit</code>؟</h3>
+  <p>كتبنا إنشاء الفورم في دالة <code dir="ltr">loginForm()</code>. الدالة لا تعمل وحدها، فإذا لم يستدعها أحد يبقى <code dir="ltr">form</code> = <code dir="ltr">undefined</code> ويظهر خطأ <i dir="ltr">formGroup expects a FormGroup instance</i>. <code dir="ltr">ngOnInit</code> يعمل مرة واحدة عند بدء الـ Component فنستدعيها فيه. (طريقة المدرّس البديلة: <code dir="ltr">loginForm = this.fb.group(...)</code> كخاصية مباشرة.)</p>
+  <p>علامة <code dir="ltr">!</code> في <code dir="ltr">form!: FormGroup</code> تعني "ثق بي، سأعطيها قيمة لاحقًا"، وهي تُسكت TypeScript، لذلك مسؤوليتنا أن نتأكد فعلًا أنها تُعطى قيمة.</p>
+
+  <h3><code dir="ltr">onSubmit</code></h3>
+  <ol>
+    <li><code dir="ltr">login</code> ينجح ويحفظ المتصفح الكوكي (body فارغ).</li>
+    <li>نطلب <code dir="ltr">getUserInfo()</code> لنملأ <code dir="ltr">currentUser</code>، ونعمل <code dir="ltr">subscribe</code> لأن الطلب لا يُرسل بدونه.</li>
+    <li>ننتقل إلى <code dir="ltr">returnUrl</code> (افتراضيًا <code dir="ltr">/shop</code>، أو الصفحة التي أرسلنا منها الـ Guard، انظري القسم 10).</li>
+  </ol>
+
+  <h3><code dir="ltr">ActivatedRoute</code> و <code dir="ltr">returnUrl</code></h3>
+  <p><code dir="ltr">ActivatedRoute</code> يعطي معلومات عن الرابط الحالي. <code dir="ltr">snapshot.queryParams['returnUrl']</code> يقرأ الجزء بعد <code dir="ltr">?</code> في <code dir="ltr">/account/login?returnUrl=%2Fcheckout</code>. نستخدم <code dir="ltr">if (url)</code> حتى لا نستبدل الافتراضي <code dir="ltr">'/shop'</code> بـ <code dir="ltr">undefined</code> عندما يفتح المستخدم صفحة Login مباشرة.</p>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="page-break">
+  <h2>7. صفحة Register وأخطاء الـ API</h2>
+  <div class="file">client/src/app/features/account/register/register.ts</div>
+<pre>export class Register implements OnInit {
+  private fb = inject(FormBuilder);
+  private accountService = inject(AccountService);
+  private router = inject(Router);
+  private snackbarService = inject(SnackbarService);
+  form!: FormGroup;
+  validationErrors: string[] = [];
+
+  ngOnInit(): void {
+    this.registerForm();
+  }
+  registerForm() {
+    this.form = this.fb.group({
+      firstName: ['', Validators.required],
+      lastName: ['', Validators.required],
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', Validators.required],
+    });
+  }
+  onSubmit() {
+    this.accountService.register(this.form.value).subscribe({
+      next: () =&gt; {
+        this.snackbarService.success('Registration successful - you can now login!');
+        this.router.navigateByUrl('/account/login');
+      },
+      error: (err) =&gt; (this.validationErrors = err),
+    });
+  }
+}</pre>
+  <div class="file">client/src/app/features/account/register/register.html</div>
+<pre>&lt;mat-card class="max-w-lg mx-auto mt-32 p-8 bg-white"&gt;
+  &lt;form [formGroup]="form" (ngSubmit)="onSubmit()"&gt;
+    &lt;div class="text-center mb-6"&gt;
+      &lt;h1 class="text-3xl font-semibold text-primary"&gt;Register&lt;/h1&gt;
+    &lt;/div&gt;
+    &lt;app-text-input label="First name" formControlName="firstName" /&gt;
+    &lt;app-text-input label="Last name" formControlName="lastName" /&gt;
+    &lt;app-text-input label="Email address" formControlName="email" /&gt;
+    &lt;app-text-input label="Password" type="password" formControlName="password" /&gt;
+
+    @if (validationErrors.length &gt; 0) {
+      &lt;div class="mb-3 p-4 bg-red-100 text-red-500"&gt;
+        &lt;ul class="list-disc px-3"&gt;
+          @for (validationError of validationErrors; track validationError) {
+            &lt;li&gt;{{ validationError }}&lt;/li&gt;
+          }
+        &lt;/ul&gt;
+      &lt;/div&gt;
+    }
+    &lt;button mat-flat-button type="submit" class="w-full py-2" [disabled]="form.invalid"&gt;
+      Register
+    &lt;/button&gt;
+  &lt;/form&gt;
+&lt;/mat-card&gt;</pre>
+
+  <h3>نوعان من الـ Validation</h3>
+  <table>
+    <tr><th></th><th>في Angular (العميل)</th><th>في الـ API (السيرفر)</th></tr>
+    <tr><td>أمثلة</td><td><code dir="ltr">Validators.required</code>، <code dir="ltr">Validators.email</code></td><td>قواعد كلمة المرور، الإيميل مستخدم من قبل</td></tr>
+    <tr><td>متى يظهر</td><td>فورًا أثناء الكتابة</td><td>بعد إرسال الطلب</td></tr>
+    <tr><td>أين يظهر</td><td>تحت الحقل (من <code dir="ltr">TextInput</code>)</td><td>الصندوق الأحمر</td></tr>
+  </table>
+  <p>نحتاج الاثنين: Angular يعطي تجربة أسرع، لكن السيرفر هو الحماية الحقيقية لأن أي أحد يستطيع إرسال طلب بدون واجهتنا.</p>
+  <ul>
+    <li>أكثر من Validator لنفس الحقل: نضعها في مصفوفة <code dir="ltr">['', [Validators.required, Validators.email]]</code>.</li>
+    <li><code dir="ltr">[disabled]="form.invalid"</code>: الزر معطّل طالما يوجد أي حقل غير صالح، فلا نرسل طلبًا نعرف أنه سيُرفض.</li>
+  </ul>
+
+  <h3>كيف تصل الأخطاء إلى <code dir="ltr">err</code>؟</h3>
+  <p>هنا تظهر فائدة <code dir="ltr">errorInterceptor</code> الذي كتبناه في القسم 11:</p>
+<pre>if (error.status === 400 || error.status === 401) {
+  if (error.error.errors) {
+    const modelStateErrors: string[][] = [];
+    for (const key in error.error.errors) {
+      modelStateErrors.push(error.error.errors[key]);
+    }
+    throw modelStateErrors.flat();        <span class="c">// ["Passwords must...", "Username ... taken"]</span>
+  } else {
+    snackbarService.error(error.error.title || error.error);   <span class="c">// e.g. "Unauthorized"</span>
+  }
+}</pre>
+  <ul>
+    <li>الـ API يرجع <code dir="ltr">errors</code> ككائن، كل مفتاح فيه مصفوفة رسائل. الـ interceptor يجمعها ثم <code dir="ltr">.flat()</code> يحوّلها إلى <b>مصفوفة نصوص واحدة</b> و <code dir="ltr">throw</code> يرميها.</li>
+    <li>لذلك <code dir="ltr">err</code> في الـ Component هو <code dir="ltr">string[]</code> جاهز، و <code dir="ltr">this.validationErrors = err</code> يكفي.</li>
+    <li>خطأ Login (<code dir="ltr">401</code> بدون <code dir="ltr">errors</code>) يذهب للفرع الثاني فيظهر snackbar أحمر "Unauthorized".</li>
+  </ul>
+
+  <h3>تفاصيل الـ Template</h3>
+  <ul>
+    <li><code dir="ltr">validationErrors.length &gt; 0</code> وليس <code dir="ltr">@if (validationErrors)</code>، لأن المصفوفة الفارغة <code dir="ltr">[]</code> تعتبر <b>truthy</b> في JavaScript فيظهر الصندوق دائمًا.</li>
+    <li><code dir="ltr">@for</code> <b>خارج</b> <code dir="ltr">&lt;li&gt;</code> حتى يكون لكل خطأ سطر ونقطة خاصة به.</li>
+    <li><code dir="ltr">=</code> وليس <code dir="ltr">push</code>: لأن <code dir="ltr">push(err)</code> يضع المصفوفة كعنصر واحد داخل المصفوفة، ويُبقي الأخطاء القديمة عند المحاولة التالية.</li>
+  </ul>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="page-break">
+  <h2>8. الهيدر: المستخدم والقائمة و Logout</h2>
+  <div class="file">client/src/app/layout/header/header.ts</div>
+<pre>export class Header {
+  busyService = inject(BusyService);
+  cartService = inject(CartService);
+  accountService = inject(AccountService);   <span class="c">// public: the template reads it</span>
+  private router = inject(Router);
+
+  logout() {
+    this.accountService.logout().subscribe({
+      next: () =&gt; {
+        this.accountService.currentUser.set(null);
+        this.router.navigateByUrl('/account/login');
+      },
+    });
+  }
+}</pre>
+  <div class="file">client/src/app/layout/header/header.html (the new part)</div>
+<pre>@if (accountService.currentUser()) {
+  &lt;div class="px-6"&gt;
+    &lt;button mat-button [matMenuTriggerFor]="menu"&gt;
+      &lt;mat-icon&gt;arrow_drop_down&lt;/mat-icon&gt;
+      &lt;span&gt;{{ accountService.currentUser()?.email }}&lt;/span&gt;
+    &lt;/button&gt;
+    &lt;mat-menu #menu="matMenu" class="px-3"&gt;
+      &lt;button mat-menu-item routerLink="/cart"&gt;
+        &lt;mat-icon&gt;shopping_cart&lt;/mat-icon&gt; My cart
+      &lt;/button&gt;
+      &lt;button mat-menu-item routerLink="/orders"&gt;
+        &lt;mat-icon&gt;history&lt;/mat-icon&gt; View Orders
+      &lt;/button&gt;
+      &lt;mat-divider&gt;&lt;/mat-divider&gt;
+      &lt;button mat-menu-item (click)="logout()"&gt;
+        &lt;mat-icon&gt;logout&lt;/mat-icon&gt; Logout
+      &lt;/button&gt;
+    &lt;/mat-menu&gt;
+  &lt;/div&gt;
+} @else {
+  &lt;button mat-stroked-button routerLink="/account/login"&gt;Login&lt;/button&gt;
+  &lt;button mat-stroked-button routerLink="/account/register"&gt;Register&lt;/button&gt;
+}</pre>
+  <h3>الشرح</h3>
+  <ul>
+    <li><code dir="ltr">@if (accountService.currentUser())</code>: لأن <code dir="ltr">currentUser</code> signal، فبمجرد أن يضع <code dir="ltr">getUserInfo</code> المستخدم أو يمسحه <code dir="ltr">logout</code>، يتبدّل الهيدر وحده بين القائمة والأزرار.</li>
+    <li><code dir="ltr">currentUser()?.email</code>: <code dir="ltr">?.</code> لأن القيمة نوعها <code dir="ltr">User | null</code>.</li>
+    <li><b>ربط القائمة:</b> <code dir="ltr">#menu="matMenu"</code> يعطي الـ <code dir="ltr">mat-menu</code> اسمًا (template reference)، و <code dir="ltr">[matMenuTriggerFor]="menu"</code> على الزر يقول "عند الضغط افتح هذه القائمة".</li>
+    <li>الـ imports: <code dir="ltr">MatMenuModule</code> و <code dir="ltr">MatDividerModule</code>.</li>
+    <li><b>Logout:</b> الـ API يمسح الكوكي، لكن Angular لا يعرف ذلك وحده، لذلك نضع <code dir="ltr">currentUser.set(null)</code> بأنفسنا ثم ننتقل. (المدرّس ينتقل إلى <code dir="ltr">/</code>، ونحن اخترنا <code dir="ltr">/account/login</code>، والاثنان صحيحان.)</li>
+    <li><code dir="ltr">/orders</code> سيُبنى في القسم 18، الآن يذهب إلى not-found.</li>
+  </ul>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="page-break">
+  <h2>9. <code dir="ltr">InitService</code> و <code dir="ltr">forkJoin</code></h2>
+  <div class="file">client/src/app/core/services/init.service.ts</div>
+<pre>export class InitService {
+  private cartService = inject(CartService);
+  private accountService = inject(AccountService);
+
+  init() {
+    const id = localStorage.getItem('cart_id');
+    const cart$ = id ? this.cartService.getCart(id) : of(null);
+    return forkJoin({ cart: cart$, user: this.accountService.getUserInfo() });
+  }
+}</pre>
+  <h3>المشكلة التي يحلّها</h3>
+  <p>بعد Login، إذا حدّثتِ الصفحة (F5) يختفي الإيميل من الهيدر رغم أن الكوكي ما زالت موجودة. السبب: تحديث الصفحة يمسح ذاكرة Angular كلها، ومنها <code dir="ltr">currentUser</code>. الحل: عند كل تشغيل للتطبيق نطلب <code dir="ltr">user-info</code>، والكوكي تُرسل تلقائيًا، فيعود المستخدم.</p>
+  <h3>الشرح</h3>
+  <ul>
+    <li><code dir="ltr">id ? A : B</code>: الـ ternary، نفس <code dir="ltr">if/else</code> الذي كان لدينا لكن في سطر واحد يرجع قيمة.</li>
+    <li><code dir="ltr">cart$</code>: علامة <code dir="ltr">$</code> في آخر الاسم عُرف (convention) يعني "هذا Observable".</li>
+    <li><code dir="ltr">forkJoin({...})</code>: يشغّل كل الـ Observables <b>في نفس الوقت</b>، وينتظر حتى <b>تنتهي كلها</b>، ثم يُصدر مرة واحدة بالنتائج معًا: <code dir="ltr">{ cart, user }</code>.</li>
+    <li><code dir="ltr">provideAppInitializer</code> في <code dir="ltr">app.config.ts</code> لم يتغير: ما زال يستدعي <code dir="ltr">init()</code> ويحوّله بـ <code dir="ltr">lastValueFrom</code> إلى Promise، فلا يظهر التطبيق إلا بعد تحميل السلة <b>والمستخدم</b>. لهذا لا "يومض" الهيدر بأزرار Login ثم يتحوّل للإيميل.</li>
+  </ul>
+<pre>provideAppInitializer(async () =&gt; {
+  const initService = inject(InitService);
+  return lastValueFrom(initService.init());
+}),</pre>
+  <div class="box warn"><b class="t">ملاحظة</b><code dir="ltr">forkJoin</code> يحتاج أن <b>ينتهي</b> كل Observable. طلبات <code dir="ltr">HttpClient</code> تنتهي بعد رد واحد، و <code dir="ltr">of(null)</code> ينتهي فورًا، لذلك يعمل. لو وضعنا Observable لا ينتهي (مثل signal محوّل أو timer) لانتظر <code dir="ltr">forkJoin</code> للأبد.</div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="page-break">
+  <h2>10. الـ Guards: <code dir="ltr">authGuard</code> و <code dir="ltr">emptyCartGuard</code> و <code dir="ltr">returnUrl</code></h2>
+  <p>الـ Guard دالة يسألها الـ Router <b>قبل</b> فتح الصفحة: إذا رجعت <code dir="ltr">true</code> تُفتح، وإذا رجعت <code dir="ltr">false</code> لا تُفتح. يمكن أن ترجع <code dir="ltr">true/false</code> مباشرة <b>أو</b> Observable منهما، والـ Router ينتظره.</p>
+
+  <h3><code dir="ltr">authGuard</code></h3>
+  <div class="file">client/src/app/core/guards/auth-guard.ts</div>
+<pre>export const authGuard: CanActivateFn = (route, state) =&gt; {
+  const accountService = inject(AccountService);
+  const router = inject(Router);
+
+  if (accountService.currentUser()) {
+    return true;
+  } else {
+    return accountService.getAuthState().pipe(
+      map((auth) =&gt; {
+        if (auth.isAuthenticated) {
+          return true;
+        } else {
+          router.navigate(['/account/login'], {
+            queryParams: { returnUrl: state.url },
+          });
+          return false;
+        }
+      }),
+    );
+  }
+};</pre>
+  <ul>
+    <li><code dir="ltr">CanActivateFn</code>: دالة وليست class، مثل الـ interceptors. نستخدم <code dir="ltr">inject()</code> داخلها.</li>
+    <li><b>فحصان:</b> أولًا الـ signal (سريع، بدون طلب). إذا كان فارغًا نسأل السيرفر، لأن الكوكي قد تكون صالحة والـ signal لم يُحمَّل بعد.</li>
+    <li><code dir="ltr">map</code> يحوّل رد السيرفر <code dir="ltr">{ isAuthenticated }</code> إلى <code dir="ltr">true/false</code> للـ Router.</li>
+    <li><b>كل الطرق يجب أن ترجع قيمة:</b> <code dir="ltr">return</code> قبل <code dir="ltr">getAuthState()</code>، و <code dir="ltr">return false</code> داخل الـ <code dir="ltr">else</code>. خطأ البناء <i dir="ltr">Not all code paths return a value</i> كان بسبب نسيانهما.</li>
+    <li><code dir="ltr">state.url</code>: الرابط الذي حاول المستخدم فتحه (مثل <code dir="ltr">/checkout</code>).</li>
+    <li><code dir="ltr">router.navigate([...], { queryParams })</code> بدل <code dir="ltr">navigateByUrl</code>، لأنه يقبل query params، فيصبح الرابط <code dir="ltr">/account/login?returnUrl=%2Fcheckout</code>، وصفحة Login تقرأه (القسم 6).</li>
+  </ul>
+
+  <h3><code dir="ltr">emptyCartGuard</code></h3>
+  <div class="file">client/src/app/core/guards/empty-cart-guard.ts</div>
+<pre>export const emptyCartGuard: CanActivateFn = (route, state) =&gt; {
+  const cartService = inject(CartService);
+  const snackbarService = inject(SnackbarService);
+  const router = inject(Router);
+
+  if (!cartService.cart() || cartService.itemCount() == 0) {
+    snackbarService.error('Your cart is empty');
+    router.navigateByUrl('/shop');
+    return false;
+  }
+  return true;
+};</pre>
+  <ul>
+    <li>لا يحتاج <code dir="ltr">pipe</code> لأن السلة موجودة في الـ signal (حمّلها <code dir="ltr">InitService</code>)، فالجواب فوري.</li>
+    <li>شرطان بـ <code dir="ltr">||</code>: لا توجد سلة أصلًا، <b>أو</b> عدد المنتجات صفر. استخدام <code dir="ltr">itemCount()</code> فكرة ذكية لأنه يرجع <code dir="ltr">0</code> في الحالتين.</li>
+    <li>عادة جيدة: <code dir="ltr">===</code> بدل <code dir="ltr">==</code>، لأن <code dir="ltr">==</code> يحوّل الأنواع قبل المقارنة (<code dir="ltr">'0' == 0</code> صحيح).</li>
+  </ul>
+
+  <h3>ربطهما بالـ Route</h3>
+  <div class="file">client/src/app/app.routes.ts</div>
+<pre>{ path: 'checkout', component: Checkout, canActivate: [authGuard, emptyCartGuard] },</pre>
+  <p><code dir="ltr">canActivate</code> مصفوفة، والـ Guards تعمل بالترتيب، ويجب أن ترجع كلها <code dir="ltr">true</code> لتُفتح الصفحة. صفحة <code dir="ltr">Checkout</code> الآن مؤقتة ("checkout works!") وسنبنيها في القسم 16.</p>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="page-break">
+  <h2>11. الـ Component القابل لإعادة الاستخدام: <code dir="ltr">TextInput</code></h2>
+  <p><b>المشكلة:</b> Register يكرر نفس <code dir="ltr">mat-form-field + mat-label + input</code> أربع مرات، و Login مرتين، وصفحة الدفع ستحتاج أكثر. ورسائل الخطأ تحت كل حقل ستتكرر أيضًا.</p>
+  <p><b>الحل:</b> Component واحد نستخدمه هكذا:</p>
+<pre>&lt;app-text-input label="First name" formControlName="firstName" /&gt;</pre>
+
+  <div class="file">client/src/app/shared/components/text-input/text-input.ts</div>
+<pre>export class TextInput implements ControlValueAccessor {
+  label = input('');
+  type = input('text');
+
+  constructor(@Self() public ngControl: NgControl) {
+    this.ngControl.valueAccessor = this;
+  }
+  get control() {
+    return this.ngControl.control as FormControl;
+  }
+  writeValue(obj: any): void {}
+  registerOnChange(fn: any): void {}
+  registerOnTouched(fn: any): void {}
+  setDisabledState?(isDisabled: boolean): void {}
+}</pre>
+  <div class="file">client/src/app/shared/components/text-input/text-input.html</div>
+<pre>&lt;mat-form-field appearance="outline" class="w-full mb-3"&gt;
+  &lt;mat-label&gt;{{ label() }}&lt;/mat-label&gt;
+  &lt;input matInput [formControl]="control" [type]="type()" placeholder="{{ label() }}" /&gt;
+  @if (control.hasError('required')) {
+    &lt;mat-error&gt; {{ label() }} is required&lt;/mat-error&gt;
+  }
+  @if (control.hasError('email')) {
+    &lt;mat-error&gt;Email is invalid&lt;/mat-error&gt;
+  }
+&lt;/mat-form-field&gt;</pre>
+
+  <h3>ما هو <code dir="ltr">ControlValueAccessor</code>؟</h3>
+  <p><code dir="ltr">formControlName</code> يعمل عادة فقط على عناصر الفورم الحقيقية مثل <code dir="ltr">&lt;input&gt;</code>. ليعمل على <b>Component من صنعنا</b>، يجب أن يخبر الـ Component نظام الفورم: "أنا عنصر فورم، اربطني". هذه هي واجهة <code dir="ltr">ControlValueAccessor</code> (CVA).</p>
+  <div class="box tip"><b class="t">الحيلة التي استخدمناها</b>بدل أن نكتب منطق نقل القيمة بأنفسنا في <code dir="ltr">writeValue</code> و <code dir="ltr">registerOnChange</code>، <b>نأخذ الـ <code dir="ltr">FormControl</code> الحقيقي نفسه</b> ونعطيه للـ <code dir="ltr">&lt;input&gt;</code> الداخلي بـ <code dir="ltr">[formControl]</code>. هو يقوم بكل العمل، لذلك تبقى الدوال الثلاث فارغة.</div>
+
+  <h3>سطرًا بسطر</h3>
+  <ul>
+    <li><code dir="ltr">label = input('')</code> و <code dir="ltr">type = input('text')</code>: signal inputs مع قيم افتراضية، فنقرأها <code dir="ltr">label()</code>. <code dir="ltr">type</code> نمرّره فقط لكلمة المرور.</li>
+    <li><code dir="ltr">@Self() public ngControl: NgControl</code>: <code dir="ltr">NgControl</code> هو الـ <code dir="ltr">formControlName="..."</code> الموجود على وسم هذا الـ Component نفسه. <code dir="ltr">@Self()</code> يعني "ابحث على عنصري أنا فقط، لا في الآباء". (البديل الحديث: <code dir="ltr">inject(NgControl, { self: true })</code>.)</li>
+    <li><code dir="ltr">this.ngControl.valueAccessor = this</code>: "أنا الـ accessor لهذا الـ control". نكتبها هنا بدل تسجيل <code dir="ltr">NG_VALUE_ACCESSOR</code> في <code dir="ltr">providers</code>، لأن ذلك كان سيسبب اعتمادًا دائريًا مع حقن <code dir="ltr">NgControl</code>.</li>
+    <li><code dir="ltr">get control()</code>: getter يعطي الـ template الـ <code dir="ltr">FormControl</code> الحقيقي لـ <code dir="ltr">[formControl]</code> و <code dir="ltr">hasError</code>.</li>
+    <li><b>الدوال فارغة وليست <code dir="ltr">throw</code>:</b> VS Code يملؤها بـ <code dir="ltr">throw new Error('Method not implemented.')</code>، لكن Angular <b>يستدعيها</b> عند الربط، فكانت الصفحة ستنهار.</li>
+    <li><code dir="ltr">control.hasError('required')</code>: <code dir="ltr">mat-error</code> يظهر فقط بعد أن "يلمس" المستخدم الحقل ويتركه غير صالح.</li>
+    <li><code dir="ltr">placeholder="{{ label() }}"</code>: بدون <code dir="ltr">{{ }}</code> أو <code dir="ltr">[ ]</code> كان سيظهر النص <code dir="ltr">label()</code> حرفيًا.</li>
+  </ul>
+  <h3>بعد استخدامه</h3>
+  <p>في Login و Register: أضفنا <code dir="ltr">TextInput</code> إلى <code dir="ltr">imports</code> وحذفنا <code dir="ltr">MatInputModule</code>، لأن قوالبهما لم تعد تستخدم <code dir="ltr">matInput</code> مباشرة (<code dir="ltr">TextInput</code> يستورده بنفسه). <code dir="ltr">label</code> و <code dir="ltr">type</code> نصوص ثابتة فلا تحتاج <code dir="ltr">[ ]</code>.</p>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="page-break">
+  <h2>12. العلاقات بين الأجزاء (من يستخدم من)</h2>
+  <svg class="diagram" direction="ltr" viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg" font-family="Menlo, monospace" font-size="11.5">
+    <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker></defs>
+    <rect x="260" y="170" width="200" height="70" rx="10" fill="#efeafd" stroke="#4f2bd1" stroke-width="2"/>
+    <text x="360" y="198" text-anchor="middle" fill="#4f2bd1" font-weight="bold">AccountService</text>
+    <text x="360" y="218" text-anchor="middle" fill="#4f2bd1">currentUser = signal()</text>
+    <rect x="20" y="20" width="150" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="95" y="45" text-anchor="middle">Login</text>
+    <rect x="20" y="80" width="150" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="95" y="105" text-anchor="middle">Register</text>
+    <rect x="20" y="150" width="150" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="95" y="175" text-anchor="middle">Header</text>
+    <rect x="20" y="230" width="150" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="95" y="255" text-anchor="middle">InitService</text>
+    <rect x="20" y="300" width="150" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="95" y="325" text-anchor="middle">authGuard</text>
+    <rect x="200" y="20" width="160" height="40" rx="8" fill="#fdf0e6" stroke="#b4410b"/><text x="280" y="45" text-anchor="middle" fill="#b4410b">TextInput</text>
+    <rect x="550" y="20" width="160" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="630" y="45" text-anchor="middle">CartService</text>
+    <rect x="550" y="300" width="160" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="630" y="325" text-anchor="middle">emptyCartGuard</text>
+    <rect x="550" y="365" width="160" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="630" y="390" text-anchor="middle">SnackbarService</text>
+    <rect x="260" y="300" width="200" height="40" rx="8" fill="#e3f5ee" stroke="#0b7a5c"/><text x="360" y="325" text-anchor="middle" fill="#0b7a5c">HttpClient</text>
+    <rect x="260" y="365" width="200" height="40" rx="8" fill="#e3f5ee" stroke="#0b7a5c"/><text x="360" y="390" text-anchor="middle" fill="#0b7a5c">authInterceptor (+2)</text>
+    <rect x="550" y="170" width="160" height="70" rx="8" fill="#fff" stroke="#4f2bd1"/>
+    <text x="630" y="198" text-anchor="middle">/checkout route</text>
+    <text x="630" y="218" text-anchor="middle" font-size="10">canActivate: [..]</text>
+    <line x1="170" y1="40" x2="262" y2="180" stroke="#5b6475" marker-end="url(#a2)"/>
+    <line x1="170" y1="100" x2="262" y2="190" stroke="#5b6475" marker-end="url(#a2)"/>
+    <line x1="170" y1="170" x2="258" y2="200" stroke="#5b6475" marker-end="url(#a2)"/>
+    <line x1="170" y1="250" x2="258" y2="220" stroke="#5b6475" marker-end="url(#a2)"/>
+    <line x1="170" y1="320" x2="262" y2="235" stroke="#5b6475" marker-end="url(#a2)"/>
+    <line x1="170" y1="35" x2="198" y2="35" stroke="#b4410b" marker-end="url(#a2)"/>
+    <line x1="170" y1="95" x2="200" y2="55" stroke="#b4410b" marker-end="url(#a2)"/>
+    <line x1="170" y1="245" x2="550" y2="50" stroke="#5b6475" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+    <line x1="360" y1="240" x2="360" y2="298" stroke="#0b7a5c" marker-end="url(#a2)"/>
+    <line x1="360" y1="340" x2="360" y2="363" stroke="#0b7a5c" marker-end="url(#a2)"/>
+    <line x1="630" y1="300" x2="630" y2="62" stroke="#5b6475" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+    <line x1="630" y1="340" x2="630" y2="363" stroke="#5b6475" marker-end="url(#a2)"/>
+    <line x1="170" y1="325" x2="548" y2="225" stroke="#4f2bd1" stroke-dasharray="2 3" marker-end="url(#a2)"/>
+    <line x1="630" y1="298" x2="630" y2="242" stroke="#4f2bd1" stroke-dasharray="2 3" marker-end="url(#a2)"/>
+  </svg>
+
+  <table>
+    <tr><th>الجزء</th><th>يستخدم</th><th>كيف</th><th>لماذا public / private</th></tr>
+    <tr><td>Login</td><td>AccountService, Router, ActivatedRoute, FormBuilder, TextInput</td><td><code dir="ltr">inject</code> + imports</td><td>كلها private، القالب لا يقرأها</td></tr>
+    <tr><td>Register</td><td>AccountService, Router, SnackbarService, FormBuilder, TextInput</td><td><code dir="ltr">inject</code> + imports</td><td>private، القالب يقرأ فقط <code dir="ltr">form</code> و <code dir="ltr">validationErrors</code></td></tr>
+    <tr><td>Header</td><td>AccountService, CartService, BusyService, Router</td><td><code dir="ltr">inject</code></td><td>الخدمات public لأن القالب يقرأ <code dir="ltr">currentUser()</code>، و Router private</td></tr>
+    <tr><td>InitService</td><td>CartService, AccountService</td><td><code dir="ltr">inject</code></td><td>private</td></tr>
+    <tr><td>authGuard</td><td>AccountService, Router</td><td><code dir="ltr">inject()</code> داخل الدالة</td><td>متغيرات محلية</td></tr>
+    <tr><td>emptyCartGuard</td><td>CartService, SnackbarService, Router</td><td><code dir="ltr">inject()</code> داخل الدالة</td><td>متغيرات محلية</td></tr>
+    <tr><td>TextInput</td><td>الـ <code dir="ltr">NgControl</code> الخاص بالأب</td><td><code dir="ltr">@Self()</code> + inputs من الأب</td><td><code dir="ltr">ngControl</code> public (القالب يستخدم <code dir="ltr">control</code>)</td></tr>
+    <tr><td>AccountService</td><td>HttpClient</td><td><code dir="ltr">inject</code></td><td>private</td></tr>
+    <tr><td>authInterceptor</td><td>كل طلب HTTP</td><td><code dir="ltr">withInterceptors([...])</code></td><td>—</td></tr>
+  </table>
+  <div class="box tip"><b class="t">نمطان للتواصل</b><b>Service مشترك</b> (مثل <code dir="ltr">AccountService</code>): كل من يحقنه يرى نفس <code dir="ltr">currentUser</code> لأنه singleton (<code dir="ltr">providedIn: 'root'</code>). <b>Input من الأب</b> (مثل <code dir="ltr">label</code> لـ <code dir="ltr">TextInput</code>): الأب يمرّر قيمة لابن معيّن فقط. و <code dir="ltr">formControlName</code> طريقة ثالثة خاصة بالفورم يربطها Angular عبر <code dir="ltr">NgControl</code>.</div>
+</section>
+
+<!-- ============ 13 ============ -->
+<section class="page-break">
+  <h2>13. سيناريوهات كاملة: ماذا يحدث عند كل خطوة</h2>
+
+  <h3>السيناريو 1: إنشاء حساب</h3>
+  <div class="step"><div class="num">1</div><div>المستخدم يملأ الحقول. <code dir="ltr">Validators</code> تعمل فورًا، و <code dir="ltr">TextInput</code> يعرض "First name is required" أو "Email is invalid"، والزر معطّل بسبب <code dir="ltr">form.invalid</code>.</div></div>
+  <div class="step"><div class="num">2</div><div>الضغط على Register يطلق <code dir="ltr">(ngSubmit)</code> ← <code dir="ltr">onSubmit()</code> ← <code dir="ltr">register(form.value)</code> ← <code dir="ltr">POST /api/account/register</code> (المتصفح يرسل قبله طلب <code dir="ltr">OPTIONS</code> preflight بسبب CORS، لذلك ترين الطلب مرتين في Network).</div></div>
+  <div class="step"><div class="num">3a</div><div><b>نجح (200):</b> snackbar أخضر، ثم الانتقال إلى <code dir="ltr">/account/login</code>.</div></div>
+  <div class="step"><div class="num">3b</div><div><b>فشل (400):</b> <code dir="ltr">errorInterceptor</code> يحوّل <code dir="ltr">errors</code> إلى <code dir="ltr">string[]</code> ويرميه ← <code dir="ltr">error: err =&gt; validationErrors = err</code> ← الصندوق الأحمر يظهر بالرسائل.</div></div>
+
+  <h3>السيناريو 2: تسجيل الدخول</h3>
+  <div class="step"><div class="num">1</div><div><code dir="ltr">login(form.value)</code> ← <code dir="ltr">authInterceptor</code> ينسخ الطلب مع <code dir="ltr">withCredentials</code> ← <code dir="ltr">POST /api/login?useCookies=true</code>.</div></div>
+  <div class="step"><div class="num">2</div><div>الـ API يتحقق من الإيميل وكلمة المرور ويرد بـ <code dir="ltr">200</code> و <code dir="ltr">Set-Cookie</code>، فيحفظ المتصفح الكوكي. (خطأ ← <code dir="ltr">401</code> ← snackbar أحمر "Unauthorized".)</div></div>
+  <div class="step"><div class="num">3</div><div><code dir="ltr">next</code>: <code dir="ltr">getUserInfo().subscribe()</code> ← <code dir="ltr">GET user-info</code> مع الكوكي ← <code dir="ltr">200</code> ← <code dir="ltr">map</code> يضع المستخدم في <code dir="ltr">currentUser</code>.</div></div>
+  <div class="step"><div class="num">4</div><div>الهيدر يقرأ <code dir="ltr">currentUser()</code> فيتبدّل من أزرار Login/Register إلى الإيميل والقائمة. وفي نفس الوقت <code dir="ltr">navigateByUrl(returnUrl)</code>.</div></div>
+
+  <h3>السيناريو 3: تحديث الصفحة وأنا مسجّلة</h3>
+  <div class="step"><div class="num">1</div><div>ذاكرة Angular تُمسح: <code dir="ltr">currentUser = null</code>، لكن الكوكي باقية في المتصفح.</div></div>
+  <div class="step"><div class="num">2</div><div><code dir="ltr">provideAppInitializer</code> ← <code dir="ltr">init()</code> ← <code dir="ltr">forkJoin</code> يطلب السلة و <code dir="ltr">user-info</code> معًا.</div></div>
+  <div class="step"><div class="num">3</div><div>بعد وصول الاثنين يظهر التطبيق والإيميل في الهيدر مباشرة.</div></div>
+
+  <h3>السيناريو 4: فتح <code dir="ltr">/checkout</code> وأنا غير مسجّلة</h3>
+  <div class="step"><div class="num">1</div><div>الضغط على Checkout في ملخص الطلب ← الـ Router يشغّل <code dir="ltr">authGuard</code>.</div></div>
+  <div class="step"><div class="num">2</div><div><code dir="ltr">currentUser()</code> فارغ ← <code dir="ltr">getAuthState()</code> ← <code dir="ltr">{ isAuthenticated: false }</code> ← <code dir="ltr">router.navigate(['/account/login'], { queryParams: { returnUrl: '/checkout' } })</code> و <code dir="ltr">return false</code>.</div></div>
+  <div class="step"><div class="num">3</div><div>صفحة Login تقرأ <code dir="ltr">returnUrl</code> في <code dir="ltr">ngOnInit</code>. بعد الدخول بنجاح ← <code dir="ltr">navigateByUrl('/checkout')</code>.</div></div>
+  <div class="step"><div class="num">4</div><div>الآن <code dir="ltr">authGuard</code> يرجع <code dir="ltr">true</code> ← ثم <code dir="ltr">emptyCartGuard</code>: إذا السلة فيها منتجات ← <code dir="ltr">true</code> ← تُفتح صفحة الدفع. إذا فارغة ← snackbar "Your cart is empty" ← <code dir="ltr">/shop</code>.</div></div>
+
+  <h3>السيناريو 5: تسجيل الخروج</h3>
+  <div class="step"><div class="num">1</div><div>الضغط على الإيميل يفتح <code dir="ltr">mat-menu</code> ← الضغط على Logout ← <code dir="ltr">logout()</code> ← <code dir="ltr">POST account/logout</code> (مع الكوكي).</div></div>
+  <div class="step"><div class="num">2</div><div>الـ API يمسح الكوكي ← <code dir="ltr">204</code> ← <code dir="ltr">currentUser.set(null)</code> ← الهيدر يعود لأزرار Login/Register ← الانتقال إلى <code dir="ltr">/account/login</code>.</div></div>
+</section>
+
+<!-- ============ 14 ============ -->
+<section class="page-break">
+  <h2>14. الـ Routing والتنسيقات (Styles)</h2>
+  <h3>الـ Routes الجديدة</h3>
+  <div class="file">client/src/app/app.routes.ts</div>
+<pre>{ path: 'account/login', component: Login },
+{ path: 'account/register', component: Register },
+{ path: 'checkout', component: Checkout, canActivate: [authGuard, emptyCartGuard] },
+...
+{ path: '**', redirectTo: 'not-found' },     <span class="c">// always last</span></pre>
+
+  <h3>أوامر الإنشاء</h3>
+<pre>npx ng g s core/services/account --skip-tests
+npx ng g c features/account/login --skip-tests
+npx ng g c features/account/register --skip-tests
+npx ng g interceptor core/interceptors/auth --skip-tests
+npx ng g c features/checkout --skip-tests
+npx ng g guard core/guards/auth --skip-tests          <span class="c"># choose CanActivate</span>
+npx ng g guard core/guards/empty-cart --skip-tests    <span class="c"># choose CanActivate</span>
+npx ng g c shared/components/text-input --skip-tests</pre>
+
+  <h3>إصلاحات التنسيق في <code dir="ltr">styles.css</code></h3>
+  <div class="file">client/src/styles.css</div>
+<pre>@import 'tailwindcss' important;
+
+.container { @apply mx-auto max-w-screen-2xl; }
+.text-primary { @apply text-blue-700; }
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) { cursor: pointer; }
+}</pre>
+  <ul>
+    <li><b><code dir="ltr">important</code>:</b> Tailwind v4 يضع كلاساته داخل CSS <b>layer</b>، وتنسيقات Material ليست في layer، والـ CSS خارج الـ layers يفوز دائمًا. لذلك كان <code dir="ltr">p-8</code> و <code dir="ltr">bg-white</code> على <code dir="ltr">mat-card</code> لا يعملان. <code dir="ltr">important</code> يجعل كل كلاسات Tailwind <code dir="ltr">!important</code> فتفوز.</li>
+    <li><b><code dir="ltr">.text-primary</code>:</b> ليس كلاسًا موجودًا في Tailwind، المدرّس عرّفه باللون الأزرق لعناوين Login و Register.</li>
+    <li><b><code dir="ltr">.container</code></b> يوسّط الصفحة بعرض أقصى، و<b>قاعدة الـ cursor</b> تعطي الأزرار شكل اليد.</li>
+  </ul>
+  <div class="file">client/src/custom-theme.scss</div>
+<pre>.match-input-height {
+  height: var(--mat-form-field-container-height) !important;
+}</pre>
+  <p>هذا الكلاس كان مستخدمًا على زر Product Details ولم يكن معرّفًا، والآن الزر بنفس ارتفاع حقل الكمية.</p>
+  <div class="box warn"><b class="t">تحذير البناء الجديد</b><i dir="ltr">bundle initial exceeded maximum budget</i>: مجرد تحذير لأن كل الصفحات تُحمَّل عند البداية. سيُحلّ في القسم 22 (Lazy loading).</div>
+</section>
+
+<!-- ============ 15 ============ -->
+<section class="page-break">
+  <h2>15. أخطاء وقعنا فيها وماذا تعلّمنا منها</h2>
+  <table>
+    <tr><th>الخطأ</th><th>ماذا يحدث</th><th>الصحيح</th></tr>
+    <tr><td><code dir="ltr">export interface user</code> و address مكتوب داخله</td><td>اسم يُخلط مع المتغيرات، و <code dir="ltr">Address</code> لا يمكن استخدامه وحده</td><td><code dir="ltr">User</code> و <code dir="ltr">Address</code> منفصلان</td></tr>
+    <tr><td><code dir="ltr">line2: null</code></td><td>لا يقبل إلا null</td><td><code dir="ltr">line2?: string</code></td></tr>
+    <tr><td><code dir="ltr">roles: string</code></td><td>يرفض المصفوفة</td><td><code dir="ltr">string | string[]</code></td></tr>
+    <tr><td><code dir="ltr">.pipe((res) =&gt; this.currentUser.set(res))</code></td><td>خطأ بناء: pipe يحتاج operator</td><td><code dir="ltr">.pipe(map(res =&gt; {...; return res;}))</code></td></tr>
+    <tr><td><code dir="ltr">map(res =&gt; this.currentUser.set(res))</code></td><td>المشترك يستلم <code dir="ltr">undefined</code></td><td>جسم <code dir="ltr">{ }</code> مع <code dir="ltr">return res</code></td></tr>
+    <tr><td><code dir="ltr">'login?'</code> بدون <code dir="ltr">useCookies</code></td><td>لا تُحفظ الكوكي</td><td><code dir="ltr">HttpParams</code> + <code dir="ltr">{ params }</code></td></tr>
+    <tr><td><code dir="ltr">withCredentials</code> في 3 دوال من 4</td><td>تكرار ونسيان</td><td>interceptor واحد</td></tr>
+    <tr><td><code dir="ltr">loginForm()</code> دالة لا يستدعيها أحد</td><td><i dir="ltr">formGroup expects a FormGroup instance</i></td><td>استدعاؤها في <code dir="ltr">ngOnInit</code></td></tr>
+    <tr><td>controls باسم <code dir="ltr">userName</code> / <code dir="ltr">passWord</code></td><td>الـ API يرفض (401)</td><td><code dir="ltr">email</code> / <code dir="ltr">password</code> مثل الـ API</td></tr>
+    <tr><td>البناء ينجح والصفحة غير مستخدمة</td><td>Angular لا يفحص Component غير مستخدم، فالأخطاء مخفية</td><td>إضافة الـ Route أولًا</td></tr>
+    <tr><td>نسيان <code dir="ltr">MatButtonModule</code></td><td>زر HTML عادي بدون تنسيق</td><td>الاستيراد في الـ Component</td></tr>
+    <tr><td><code dir="ltr">validationErrors.push(err)</code></td><td>مصفوفة داخل مصفوفة + تراكم الأخطاء القديمة</td><td><code dir="ltr">validationErrors = err</code></td></tr>
+    <tr><td><code dir="ltr">this.validationErrors[err]</code></td><td>قراءة فقط، لا يُحفظ شيء</td><td><code dir="ltr">=</code></td></tr>
+    <tr><td><code dir="ltr">@if (validationErrors)</code></td><td>الصندوق يظهر دائمًا (<code dir="ltr">[]</code> truthy)</td><td><code dir="ltr">.length &gt; 0</code></td></tr>
+    <tr><td><code dir="ltr">@for</code> داخل <code dir="ltr">&lt;li&gt;</code></td><td>كل الأخطاء في سطر واحد</td><td><code dir="ltr">@for</code> خارج <code dir="ltr">&lt;li&gt;</code></td></tr>
+    <tr><td>كلمة مرور بدون رمز</td><td>Register يفشل (400) ثم Login يرجع 401</td><td>رمز مثل <code dir="ltr">@</code>، والانتباه لتعبئة المتصفح التلقائية</td></tr>
+    <tr><td><code dir="ltr">next(req)</code> بدل النسخة</td><td>الكوكي لا تُرسل، <code dir="ltr">user-info</code> = 204</td><td><code dir="ltr">next(auth)</code></td></tr>
+    <tr><td>كلمة <code dir="ltr">add</code> منسوخة من التعليق</td><td>attribute بلا معنى</td><td>حذفها</td></tr>
+    <tr><td>Guard بدون <code dir="ltr">return</code> قبل <code dir="ltr">getAuthState()</code> وفي <code dir="ltr">else</code></td><td><i dir="ltr">Not all code paths return a value</i></td><td><code dir="ltr">return</code> في كل الفروع</td></tr>
+    <tr><td><code dir="ltr">queryParams['returnUrl'];</code> وحدها</td><td>القيمة تُقرأ وتضيع</td><td><code dir="ltr">const url = ...; if (url) this.returnUrl = url;</code></td></tr>
+    <tr><td>empty-cart بشرط <code dir="ltr">!cart()</code> فقط</td><td>سلة موجودة بلا منتجات تمر</td><td><code dir="ltr">|| itemCount() === 0</code></td></tr>
+    <tr><td>دوال CVA فيها <code dir="ltr">throw</code></td><td>الصفحة تنهار عند الربط</td><td>أجسام فارغة <code dir="ltr">{}</code></td></tr>
+    <tr><td><code dir="ltr">label?: string</code> بدون قيمة</td><td><code dir="ltr">type="undefined"</code></td><td><code dir="ltr">input('')</code> و <code dir="ltr">input('text')</code></td></tr>
+    <tr><td><code dir="ltr">placeholder="label()"</code></td><td>يظهر النص <code dir="ltr">label()</code> حرفيًا</td><td><code dir="ltr">placeholder="{{ label() }}"</code></td></tr>
+  </table>
+</section>
+
+<!-- ============ 16 ============ -->
+<section class="page-break">
+  <h2>16. ملخص المفاهيم الجديدة</h2>
+  <table>
+    <tr><th>المفهوم</th><th>معناه باختصار</th><th>أين استخدمناه</th></tr>
+    <tr><td>Cookie authentication</td><td>المتصفح يحفظ تذكرة الدخول ويرسلها تلقائيًا</td><td>كل طلبات الحساب</td></tr>
+    <tr><td>CORS + <code dir="ltr">withCredentials</code></td><td>شرط إرسال الكوكي بين Origins مختلفة</td><td><code dir="ltr">authInterceptor</code> + <code dir="ltr">AllowCredentials</code></td></tr>
+    <tr><td>Immutable (<code dir="ltr">HttpParams</code>, <code dir="ltr">req</code>)</td><td>لا يتغير، كل تعديل يرجع نسخة جديدة</td><td><code dir="ltr">append</code>، <code dir="ltr">clone</code></td></tr>
+    <tr><td><code dir="ltr">map</code></td><td>يحوّل القيمة ويمرّر ما نرجعه</td><td><code dir="ltr">getUserInfo</code>، <code dir="ltr">authGuard</code></td></tr>
+    <tr><td><code dir="ltr">forkJoin</code></td><td>يشغّل عدة طلبات معًا وينتظر انتهاءها كلها</td><td><code dir="ltr">InitService</code></td></tr>
+    <tr><td>Reactive Forms</td><td>الفورم معرّف في الـ TS</td><td>Login، Register</td></tr>
+    <tr><td><code dir="ltr">FormBuilder</code> / <code dir="ltr">FormGroup</code> / <code dir="ltr">FormControl</code></td><td>أداة الإنشاء / الفورم كاملًا / حقل واحد</td><td><code dir="ltr">fb.group</code></td></tr>
+    <tr><td><code dir="ltr">Validators</code></td><td>قواعد الصلاحية (required, email)</td><td>الفورمين</td></tr>
+    <tr><td><code dir="ltr">ngOnInit</code></td><td>يعمل مرة عند بدء الـ Component</td><td>إنشاء الفورم وقراءة <code dir="ltr">returnUrl</code></td></tr>
+    <tr><td>Truthy / falsy</td><td><code dir="ltr">[]</code> truthy، و <code dir="ltr">null, undefined, 0, ''</code> falsy</td><td><code dir="ltr">validationErrors.length</code></td></tr>
+    <tr><td>Template reference <code dir="ltr">#menu</code></td><td>اسم لعنصر في القالب نشير إليه</td><td><code dir="ltr">mat-menu</code></td></tr>
+    <tr><td><code dir="ltr">CanActivateFn</code></td><td>دالة تقرر هل تُفتح الصفحة</td><td><code dir="ltr">authGuard</code>، <code dir="ltr">emptyCartGuard</code></td></tr>
+    <tr><td>Query params</td><td>معلومات في الرابط بعد <code dir="ltr">?</code></td><td><code dir="ltr">useCookies</code>، <code dir="ltr">returnUrl</code></td></tr>
+    <tr><td><code dir="ltr">ActivatedRoute</code></td><td>معلومات الرابط الحالي</td><td>Login</td></tr>
+    <tr><td><code dir="ltr">ControlValueAccessor</code></td><td>يجعل Component يعمل مع <code dir="ltr">formControlName</code></td><td><code dir="ltr">TextInput</code></td></tr>
+    <tr><td><code dir="ltr">NgControl</code> + <code dir="ltr">@Self()</code></td><td>الـ control المربوط على عنصري أنا</td><td><code dir="ltr">TextInput</code></td></tr>
+    <tr><td>Getter (<code dir="ltr">get control()</code>)</td><td>خاصية محسوبة تُقرأ بدون <code dir="ltr">()</code></td><td><code dir="ltr">TextInput</code></td></tr>
+    <tr><td>Union type (<code dir="ltr">A | B</code>)</td><td>نوع يقبل أكثر من شكل</td><td><code dir="ltr">roles</code>، <code dir="ltr">User | null</code></td></tr>
+  </table>
+  <div class="box tip"><b class="t">التالي: القسم 16 (Checkout)</b>صفحة الدفع الحقيقية مع Stepper، حفظ العنوان بـ <code dir="ltr">POST account/address</code> (لهذا جعلنا <code dir="ltr">Address</code> نوعًا منفصلًا)، طرق التوصيل، والدفع بـ Stripe (يحتاج مفاتيح Stripe التجريبية).</div>
+</section>
+</body></html>

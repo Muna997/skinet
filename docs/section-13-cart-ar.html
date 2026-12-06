@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>القسم 13 – سلة التسوق</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
+  :root {
+    --ink: #1d2433; --muted: #5b6475; --line: #dde2ea;
+    --brand: #4f2bd1; --brand-soft: #efeafd;
+    --api: #0b7a5c; --api-soft: #e3f5ee;
+    --warn: #b4410b; --warn-soft: #fdf0e6;
+    --code-bg: #f5f6f9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Arial", sans-serif;
+    color: var(--ink); font-size: 11.5pt; line-height: 1.85; margin: 0;
+    background: #fff;
+  }
+  h1, h2, h3, h4 { line-height: 1.4; margin: 0; }
+  h1 { font-size: 26pt; color: var(--brand); }
+  h2 {
+    font-size: 17pt; color: var(--brand); margin: 26px 0 10px;
+    padding-bottom: 6px; border-bottom: 2px solid var(--brand-soft);
+    break-after: avoid;
+  }
+  h3 { font-size: 13.5pt; margin: 18px 0 6px; break-after: avoid; }
+  h4 { font-size: 12pt; margin: 12px 0 4px; color: var(--muted); break-after: avoid; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-inline-start: 22px; }
+  li { margin: 3px 0; }
+  code, pre, .ltr {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    direction: ltr; unicode-bidi: isolate;
+  }
+  code { unicode-bidi: bidi-override; direction: ltr; display: inline-block; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 9.5pt; }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; font-size: 8.8pt; line-height: 1.55; text-align: left;
+    white-space: pre-wrap; word-break: break-word; margin: 8px 0;
+  }
+  pre .c { color: #6a7385; }
+  .file { break-after: avoid;
+    display: inline-block; direction: ltr; font-family: "SF Mono", Menlo, monospace;
+    font-size: 8.8pt; background: var(--brand-soft); color: var(--brand);
+    padding: 1px 8px; border-radius: 4px; margin-top: 6px;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 10pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: right; vertical-align: top; }
+  th { background: var(--brand-soft); color: var(--brand); }
+  td code { font-size: 8.8pt; }
+  .box { border-radius: 8px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
+  .tip  { background: var(--brand-soft); border-inline-start: 4px solid var(--brand); }
+  .api  { background: var(--api-soft);   border-inline-start: 4px solid var(--api); }
+  .warn { background: var(--warn-soft);  border-inline-start: 4px solid var(--warn); }
+  .box b.t { display: block; margin-bottom: 2px; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .cover .sub { font-size: 15pt; color: var(--muted); margin-top: 10px; }
+  .cover .meta { margin-top: 40px; font-size: 11pt; color: var(--muted); }
+  .cover .tag { display: inline-block; margin: 4px; padding: 4px 12px; border-radius: 20px; background: var(--brand-soft); color: var(--brand); font-size: 10pt; }
+  .page-break { break-before: page; }
+  .toc ol { font-size: 12pt; line-height: 2.1; }
+  .diagram { direction: ltr; unicode-bidi: isolate; width: 100%; margin: 10px 0; break-inside: avoid; }
+  .step { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; break-inside: avoid; }
+  .num { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; text-align: center; font-weight: bold; line-height: 26px; font-size: 10pt; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <h1>القسم 13: سلة التسوق</h1>
+  <div class="sub">Client – Shopping Cart في مشروع Skinet</div>
+  <div class="sub">شرح مفصّل لكل جزء: من الـ API إلى الـ Service إلى الـ Components والعلاقات بينها</div>
+  <div class="meta">
+    <span class="tag">Angular 20</span><span class="tag">Signals</span><span class="tag">computed</span>
+    <span class="tag">HttpClient + RxJS</span><span class="tag">Redis</span><span class="tag">localStorage</span>
+    <span class="tag">provideAppInitializer</span><span class="tag">input.required</span>
+  </div>
+</section>
+
+<!-- ============ TOC ============ -->
+<section class="page-break toc">
+  <h2>المحتويات</h2>
+  <ol>
+    <li>الصورة الكبيرة: ماذا بنينا ولماذا</li>
+    <li>ماذا يعطينا الـ Backend (الـ API)</li>
+    <li>الـ Model في Angular: <code dir="ltr">cart.ts</code></li>
+    <li>قلب القسم: <code dir="ltr">CartService</code> سطرًا بسطر</li>
+    <li>تحميل السلة عند تشغيل التطبيق: <code dir="ltr">InitService</code></li>
+    <li>الـ Components واحدًا واحدًا</li>
+    <li>العلاقات بين الأجزاء (من يستخدم من)</li>
+    <li>سيناريوهات كاملة: ماذا يحدث عند كل ضغطة</li>
+    <li>الـ Routing والتنسيقات (Styles)</li>
+    <li>أخطاء وقعنا فيها وماذا تعلّمنا منها</li>
+    <li>ملخص المفاهيم الجديدة</li>
+  </ol>
+</section>
+
+<!-- ============ 1 ============ -->
+<section class="page-break">
+  <h2>1. الصورة الكبيرة: ماذا بنينا ولماذا</h2>
+  <p>الهدف من هذا القسم: أن يستطيع المستخدم <b>إضافة منتجات إلى سلة</b>، ورؤية عددها في الهيدر، وفتح صفحة السلة لتعديل الكميات أو الحذف، ورؤية المجموع، وأن تبقى السلة محفوظة حتى لو أعاد تحميل الصفحة.</p>
+
+  <h3>أين تُحفظ السلة؟</h3>
+  <ul>
+    <li><b>في الـ Backend داخل Redis</b>: السلة كاملة (المنتجات والكميات) محفوظة كـ JSON لمدة 30 يومًا. Redis قاعدة بيانات سريعة جدًا تعمل في الذاكرة، ومناسبة للبيانات المؤقتة مثل السلة.</li>
+    <li><b>في المتصفح داخل <code dir="ltr">localStorage</code></b>: نحفظ فقط <b>رقم السلة</b> <code dir="ltr">cart_id</code>، حتى نعرف أي سلة نطلب من الـ API عند العودة.</li>
+    <li><b>في ذاكرة Angular داخل signal</b>: نسخة من السلة في <code dir="ltr">CartService.cart</code>، وهي التي تقرأ منها كل الصفحات.</li>
+  </ul>
+
+  <svg class="diagram" direction="ltr" viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" font-family="Menlo, monospace" font-size="12">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6475"/></marker></defs>
+    <rect x="10" y="95" width="130" height="60" rx="8" fill="#e3f5ee" stroke="#0b7a5c"/>
+    <text x="75" y="120" text-anchor="middle" fill="#0b7a5c" font-weight="bold">Redis</text>
+    <text x="75" y="140" text-anchor="middle" fill="#0b7a5c">(full cart JSON)</text>
+    <rect x="190" y="95" width="130" height="60" rx="8" fill="#e3f5ee" stroke="#0b7a5c"/>
+    <text x="255" y="120" text-anchor="middle" fill="#0b7a5c" font-weight="bold">.NET API</text>
+    <text x="255" y="140" text-anchor="middle" fill="#0b7a5c">/api/cart</text>
+    <rect x="370" y="80" width="160" height="90" rx="8" fill="#efeafd" stroke="#4f2bd1"/>
+    <text x="450" y="108" text-anchor="middle" fill="#4f2bd1" font-weight="bold">CartService</text>
+    <text x="450" y="128" text-anchor="middle" fill="#4f2bd1">cart = signal()</text>
+    <text x="450" y="146" text-anchor="middle" fill="#4f2bd1">itemCount / totals</text>
+    <rect x="580" y="20" width="130" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="645" y="45" text-anchor="middle">Header badge</text>
+    <rect x="580" y="75" width="130" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="645" y="100" text-anchor="middle">Cart page</text>
+    <rect x="580" y="130" width="130" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="645" y="155" text-anchor="middle">Order summary</text>
+    <rect x="580" y="185" width="130" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/><text x="645" y="210" text-anchor="middle">Product pages</text>
+    <rect x="370" y="200" width="160" height="40" rx="8" fill="#fdf0e6" stroke="#b4410b"/>
+    <text x="450" y="225" text-anchor="middle" fill="#b4410b">localStorage: cart_id</text>
+    <line x1="140" y1="125" x2="188" y2="125" stroke="#5b6475" marker-end="url(#a)"/>
+    <line x1="190" y1="125" x2="142" y2="125" stroke="#5b6475" marker-end="url(#a)"/>
+    <line x1="320" y1="125" x2="368" y2="125" stroke="#5b6475" marker-end="url(#a)"/>
+    <line x1="370" y1="125" x2="322" y2="125" stroke="#5b6475" marker-end="url(#a)"/>
+    <line x1="530" y1="110" x2="578" y2="40" stroke="#5b6475" marker-end="url(#a)"/>
+    <line x1="530" y1="118" x2="578" y2="95" stroke="#5b6475" marker-end="url(#a)"/>
+    <line x1="530" y1="132" x2="578" y2="150" stroke="#5b6475" marker-end="url(#a)"/>
+    <line x1="530" y1="140" x2="578" y2="205" stroke="#5b6475" marker-end="url(#a)"/>
+    <line x1="450" y1="170" x2="450" y2="198" stroke="#b4410b" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <text x="255" y="80" text-anchor="middle" fill="#5b6475" font-size="11">HTTP GET / POST / DELETE</text>
+  </svg>
+  <h3>الأجزاء التي بنيناها</h3>
+  <table>
+    <tr><th>الجزء</th><th>النوع</th><th>وظيفته</th></tr>
+    <tr><td><code dir="ltr">cart.ts</code></td><td>Model</td><td>شكل بيانات السلة والعنصر داخلها</td></tr>
+    <tr><td><code dir="ltr">CartService</code></td><td>Service</td><td>يحتفظ بالسلة، ويكلّم الـ API، ويحسب العدد والمجموع</td></tr>
+    <tr><td><code dir="ltr">InitService</code></td><td>Service</td><td>يحمّل السلة المحفوظة عند تشغيل التطبيق</td></tr>
+    <tr><td><code dir="ltr">ProductItemComponent</code></td><td>Component (موجود سابقًا)</td><td>أضفنا له زر "Add to cart"</td></tr>
+    <tr><td><code dir="ltr">Header</code></td><td>Component (موجود سابقًا)</td><td>الشارة (badge) تعرض عدد القطع</td></tr>
+    <tr><td><code dir="ltr">CartComponent</code></td><td>Component جديد (صفحة)</td><td>صفحة <code dir="ltr">/cart</code></td></tr>
+    <tr><td><code dir="ltr">CartItemComponent</code></td><td>Component جديد (ابن)</td><td>صف واحد في السلة مع + و − وحذف</td></tr>
+    <tr><td><code dir="ltr">OrderSummaryComponent</code></td><td>Component جديد (مشترك)</td><td>ملخص الطلب والمجموع</td></tr>
+    <tr><td><code dir="ltr">ProductDetailsComponent</code></td><td>Component (موجود سابقًا)</td><td>أضفنا الكمية وزر Add/Update</td></tr>
+  </table>
+
+  <h3>الفكرة المعمارية الأهم</h3>
+  <div class="box tip">
+    <b class="t">مصدر واحد للحقيقة (Single Source of Truth)</b>
+    كل الصفحات لا تحتفظ بنسخة خاصة من السلة. كلها تقرأ من <b>signal واحد</b>: <code dir="ltr">cartService.cart</code>. عندما يتغيّر هذا الـ signal، تتحدّث الشارة في الهيدر، وصفحة السلة، والملخص، <b>تلقائيًا وفي نفس اللحظة</b>، بدون أن نكتب أي كود لربطها ببعض.
+  </div>
+
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="page-break">
+  <h2>2. ماذا يعطينا الـ Backend (الـ API)</h2>
+  <p>قبل أن نكتب أي كود في Angular، يجب أن نعرف <b>شكل البيانات</b> التي يرسلها ويستقبلها الـ API. هذا هو "العقد" (contract) بين الفرونت والباك.</p>
+
+  <h3>2.1 الـ Endpoints الثلاثة</h3>
+  <table>
+    <tr><th>الطلب</th><th>الرابط</th><th>ماذا يفعل</th><th>ماذا يرجع</th></tr>
+    <tr><td><code dir="ltr">GET</code></td><td><code dir="ltr">/api/cart?id=abc</code></td><td>يجلب السلة من Redis</td><td>السلة، أو <b>سلة فارغة جديدة بنفس الـ id</b> إذا لم توجد</td></tr>
+    <tr><td><code dir="ltr">POST</code></td><td><code dir="ltr">/api/cart</code> + السلة في الـ body</td><td>ينشئ السلة أو يستبدلها بالكامل</td><td>السلة بعد الحفظ</td></tr>
+    <tr><td><code dir="ltr">DELETE</code></td><td><code dir="ltr">/api/cart?id=abc</code></td><td>يحذف السلة من Redis</td><td>لا شيء (200 OK)</td></tr>
+  </table>
+
+  <div class="box api">
+    <b class="t">ملاحظة مهمة عن POST</b>
+    لا يوجد endpoint لـ "أضف منتجًا" أو "احذف منتجًا". الـ API بسيط: نرسل له <b>السلة كاملة</b> بعد تعديلها، وهو يستبدل القديمة. لذلك كل منطق الإضافة والحذف وتعديل الكمية يكون <b>في Angular</b> داخل <code dir="ltr">CartService</code>، ثم نرسل النتيجة بـ POST.
+  </div>
+
+  <h3>2.2 الكود في الـ Backend (للفهم فقط)</h3>
+  <span class="file">API/Controllers/CartController.cs</span>
+<pre>[HttpGet]
+public async Task&lt;ActionResult&lt;ShoppingCart&gt;&gt; GetCartById(string id)
+{
+    var cart = await cartService.GetCartAsync(id);
+    return Ok(cart ?? new ShoppingCart{Id = id});   <span class="c">// never 404: empty cart instead</span>
+}
+
+[HttpPost]
+public async Task&lt;ActionResult&lt;ShoppingCart&gt;&gt; UpdateCart(ShoppingCart cart)
+    =&gt; Ok(await cartService.SetCartAsync(cart));
+
+[HttpDelete]
+public async Task DeleteCart(string id) =&gt; await cartService.DeleteCartAsync(id);</pre>
+
+  <span class="file">Infrastructure/Services/CartService.cs</span>
+<pre>var created = await _database.StringSetAsync(cart.Id,
+    JsonSerializer.Serialize(cart), TimeSpan.FromDays(30));   <span class="c">// key = cart id, expires in 30 days</span></pre>
+
+  <h3>2.3 شكل السلة في C#</h3>
+  <span class="file">Core/Entities/ShoppingCart.cs + CartItem.cs</span>
+<pre>public class ShoppingCart {
+    public required string Id { get; set; }
+    public List&lt;CartItem&gt; Items { get; set; } = [];
+    public int? DeliveryMethodId { get; set; }      <span class="c">// Section 16</span>
+    public string? ClientSecret { get; set; }        <span class="c">// Section 16 (Stripe)</span>
+    public string? PaymentIntentId { get; set; }     <span class="c">// Section 16 (Stripe)</span>
+    public AppCoupon? Coupon { get; set; }           <span class="c">// Section 20</span>
+}
+public class CartItem {
+    public int ProductId { get; set; }
+    public required string ProductName { get; set; }
+    public decimal Price { get; set; }
+    public int Quantity { get; set; }
+    public required string PictureUrl { get; set; }
+    public required string Brand { get; set; }
+    public required string Type { get; set; }
+}</pre>
+
+  <h3>2.4 كيف يصل إلى Angular (JSON)</h3>
+  <p>الـ .NET يحوّل أسماء الخصائص تلقائيًا من <code dir="ltr">PascalCase</code> إلى <code dir="ltr">camelCase</code>. لذلك <code dir="ltr">ProductName</code> تصبح <code dir="ltr">productName</code>:</p>
+<pre>{
+  "id": "V1StGXR8_Z5jdHi6B-myT",
+  "items": [
+    { "productId": 3, "productName": "Core Blue Hat", "price": 10,
+      "quantity": 2, "pictureUrl": "/images/products/hat-core1.png",
+      "brand": "NetCore", "type": "Hats" }
+  ],
+  "deliveryMethodId": null, "clientSecret": null, "paymentIntentId": null
+}</pre>
+  <div class="box tip"><b class="t">القاعدة</b>كل خاصية في الـ JSON يجب أن يكون لها نفس الاسم بالضبط (camelCase) في الـ interface أو الـ class في TypeScript، وإلا ستكون <code dir="ltr">undefined</code>.</div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="page-break">
+  <h2>3. الـ Model في Angular: <code dir="ltr">cart.ts</code></h2>
+  <span class="file">client/src/app/shared/models/cart.ts</span>
+<pre>import { nanoid } from 'nanoid';
+
+export interface CartItem {
+  productId: number;
+  productName: string;
+  price: number;
+  quantity: number;
+  pictureUrl: string;
+  brand: string;
+  type: string;
+}
+
+export class Cart {
+  id: string = nanoid();
+  items: CartItem[] = [];
+  deliveryMethodId?: number;
+  paymentIntentId?: string;
+  clientSecret?: string;
+}</pre>
+
+  <h3>لماذا <code dir="ltr">CartItem</code> هو interface و<code dir="ltr">Cart</code> هو class؟</h3>
+  <ul>
+    <li><b>interface</b>: مجرد "وصف لشكل" البيانات. يختفي بعد الترجمة إلى JavaScript ولا يمكن أن يحمل قيمًا افتراضية. مناسب لـ <code dir="ltr">CartItem</code> لأننا نبنيه من منتج موجود.</li>
+    <li><b>class</b>: يمكن أن نكتب <code dir="ltr">new Cart()</code> فيُنشئ كائنًا <b>بقيم افتراضية جاهزة</b>: <code dir="ltr">id</code> جديد عشوائي، و<code dir="ltr">items</code> مصفوفة فارغة. نحتاج هذا عند إنشاء سلة جديدة لأول مرة.</li>
+  </ul>
+
+  <h3>لماذا نصنع الـ id في المتصفح بـ <code dir="ltr">nanoid</code>؟</h3>
+  <p>عندما يضغط المستخدم "Add to cart" لأول مرة لا توجد سلة. بدل أن نطلب من السيرفر "أعطني id جديدًا" ثم نضيف (طلبان)، نصنع الـ id <b>محليًا</b> فورًا، ونرسل السلة كاملة في طلب POST واحد. <code dir="ltr">nanoid()</code> تعطي نصًا عشوائيًا فريدًا مثل <code dir="ltr">V1StGXR8_Z5jdHi6B-myT</code>.</p>
+  <div class="box warn"><b class="t">تذكير</b>لاستخدام مكتبة من npm يجب استيرادها: <code dir="ltr">import { nanoid } from 'nanoid';</code>. التثبيت وحده (<code dir="ltr">npm install nanoid</code>) لا يكفي.</div>
+
+  <h3>الخصائص الاختيارية <code dir="ltr">?</code></h3>
+  <p><code dir="ltr">deliveryMethodId?</code> و<code dir="ltr">paymentIntentId?</code> و<code dir="ltr">clientSecret?</code> ليست مستخدمة الآن؛ ستأتي في قسم الـ Checkout (16). علامة <code dir="ltr">?</code> تعني أنها قد لا تكون موجودة.</p>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="page-break">
+  <h2>4. قلب القسم: <code dir="ltr">CartService</code> سطرًا بسطر</h2>
+  <p>هذا الـ Service هو "المخ". كل الـ Components تستدعيه ولا تتعامل مع الـ API مباشرة.</p>
+  <span class="file">client/src/app/core/services/cart.service.ts</span>
+
+  <h3>4.1 الحالة (State)</h3>
+<pre>@Injectable({ providedIn: 'root' })
+export class CartService {
+  private http = inject(HttpClient);
+  cart = signal&lt;Cart | null&gt;(null);
+  baseUrl = 'https://localhost:5001/api/';</pre>
+  <ul>
+    <li><code dir="ltr">providedIn: 'root'</code>: نسخة <b>واحدة</b> فقط من الـ Service في كل التطبيق (Singleton). لهذا الهيدر وصفحة السلة يريان نفس السلة.</li>
+    <li><code dir="ltr">signal&lt;Cart | null&gt;(null)</code>: يبدأ بـ <code dir="ltr">null</code> (لا توجد سلة). <code dir="ltr">| null</code> ضرورية لأن السلة قد لا تكون موجودة.</li>
+    <li>للقراءة: <code dir="ltr">this.cart()</code>. للتغيير: <code dir="ltr">this.cart.set(...)</code>.</li>
+  </ul>
+
+  <h3>4.2 <code dir="ltr">getCart</code> و<code dir="ltr">setCart</code>: الكلام مع الـ API</h3>
+<pre>getCart(id: string) {
+  return this.http
+    .get&lt;Cart&gt;(this.baseUrl + 'cart?id=' + id)
+    .pipe(tap((res) =&gt; this.cart.set(res)));
+}
+
+setCart(cart: Cart) {
+  return this.http.post&lt;Cart&gt;(this.baseUrl + 'cart', cart)
+    .pipe(tap((res) =&gt; this.cart.set(res)));
+}</pre>
+  <ul>
+    <li><code dir="ltr">get&lt;Cart&gt;</code>: نخبر TypeScript أن الرد شكله <code dir="ltr">Cart</code>.</li>
+    <li><code dir="ltr">tap</code>: "انظر إلى القيمة وافعل شيئًا جانبيًا، دون تغييرها". هنا نحدّث الـ signal بالرد. بهذا <b>كل</b> من يستدعي getCart أو setCart يحدّث الـ signal تلقائيًا.</li>
+    <li>الدالتان <b>ترجعان Observable</b> ولا تعملان <code dir="ltr">subscribe</code>. من يستدعيهما يقرر متى يشترك.</li>
+  </ul>
+  <div class="box warn"><b class="t">قاعدة ذهبية</b>طلب HTTP في Angular <b>لا يُرسل أبدًا</b> حتى يقوم أحد بعمل <code dir="ltr">subscribe</code> (أو <code dir="ltr">lastValueFrom</code>). نسيان الـ subscribe = لا شيء يحدث، ولا خطأ يظهر.</div>
+
+  <h3>4.3 <code dir="ltr">itemCount</code>: عدد القطع للشارة</h3>
+<pre>itemCount = computed(
+  () =&gt; this.cart()?.items.reduce((total, item) =&gt; {
+           return total + item.quantity;
+         }, 0) ?? 0,
+);</pre>
+  <ul>
+    <li><code dir="ltr">computed</code>: signal <b>للقراءة فقط</b>، قيمته محسوبة من signals أخرى. Angular يعيد حسابه تلقائيًا كلما تغيّر <code dir="ltr">cart()</code>.</li>
+    <li><code dir="ltr">reduce</code>: يمر على كل العناصر ويجمعها في قيمة واحدة. يبدأ من <code dir="ltr">0</code>، وفي كل خطوة يضيف <code dir="ltr">item.quantity</code>.<br>مثال: حذاءان + 3 قبعات = <b>5</b> (وليس 2).</li>
+    <li><code dir="ltr">?.</code>: إذا كانت السلة <code dir="ltr">null</code> لا يحدث خطأ، والنتيجة <code dir="ltr">undefined</code>.</li>
+    <li><code dir="ltr">?? 0</code>: إذا كانت النتيجة <code dir="ltr">undefined</code> نعرض <code dir="ltr">0</code>.</li>
+  </ul>
+
+  <h3>4.4 <code dir="ltr">totals</code>: المجموع لملخص الطلب</h3>
+<pre>totals = computed(() =&gt; {
+  const cart = this.cart();
+  if (!cart) return null;
+
+  const subtotal = cart.items.reduce((sum, item) =&gt; {
+    return sum + item.price * item.quantity;
+  }, 0);
+
+  const shipping = 0;   <span class="c">// Section 16: delivery method</span>
+  const discount = 0;   <span class="c">// Section 20: coupons</span>
+  const total = subtotal + shipping - discount;
+
+  return { subtotal, shipping, discount, total };
+});</pre>
+  <ul>
+    <li>نفس فكرة <code dir="ltr">itemCount</code>، لكن نجمع <b>السعر × الكمية</b>.</li>
+    <li>يرجع <b>كائنًا</b> فيه 4 أرقام. <code dir="ltr">{ subtotal, shipping }</code> اختصار لـ <code dir="ltr">{ subtotal: subtotal, shipping: shipping }</code>.</li>
+    <li>الشحن والخصم صفر الآن، ووضعناهما في متغيرات منفصلة لنستبدلهما لاحقًا بسهولة.</li>
+  </ul>
+</section>
+
+<section>
+  <h3>4.5 الدوال المساعدة (private)</h3>
+  <p>هذه الدوال <code dir="ltr">private</code> لأنها تُستخدم داخل الـ Service فقط.</p>
+
+  <h4>أ) <code dir="ltr">createCart</code>: إنشاء سلة جديدة</h4>
+<pre>private createCart() {
+  const newCart = new Cart();                    <span class="c">// new random id + empty items</span>
+  localStorage.setItem('cart_id', newCart.id);   <span class="c">// remember the id in the browser</span>
+  return newCart;
+}</pre>
+
+  <h4>ب) <code dir="ltr">isProduct</code>: Type Guard</h4>
+<pre>private isProduct(item: CartItem | Product): item is Product {
+  return (item as Product).id !== undefined;
+}</pre>
+  <p>الدالة <code dir="ltr">addItemToCart</code> تقبل نوعين: <code dir="ltr">Product</code> (من صفحة المتجر) أو <code dir="ltr">CartItem</code> (من زر + في السلة). كيف نفرّق بينهما؟ الـ <code dir="ltr">Product</code> عنده <code dir="ltr">id</code>، والـ <code dir="ltr">CartItem</code> عنده <code dir="ltr">productId</code> بدلًا منه.</p>
+  <p>نوع الإرجاع <code dir="ltr">item is Product</code> يسمى <b>Type Guard</b>: إذا رجعت <code dir="ltr">true</code>، يفهم TypeScript داخل الـ <code dir="ltr">if</code> أن <code dir="ltr">item</code> هو <code dir="ltr">Product</code> ويسمح لنا باستخدام خصائصه.</p>
+
+  <h4>ج) <code dir="ltr">mapProductToCartItem</code>: تحويل منتج إلى عنصر سلة</h4>
+<pre>private mapProductToCartItem(product: Product): CartItem {
+  return {
+    productId: product.id,         <span class="c">// id  -&gt; productId</span>
+    productName: product.name,     <span class="c">// name -&gt; productName</span>
+    price: product.price,
+    quantity: 0,                   <span class="c">// set later by addOrUpdateItem</span>
+    pictureUrl: product.pictureUrl,
+    brand: product.brand,
+    type: product.type,
+  };
+}</pre>
+  <p>لاحظي: لا ننسخ <code dir="ltr">description</code> ولا <code dir="ltr">quantityInStock</code>، لأن السلة لا تحتاجهما.</p>
+
+  <h4>د) <code dir="ltr">addOrUpdateItem</code>: إضافة جديد أو زيادة موجود</h4>
+<pre>private addOrUpdateItem(items: CartItem[], item: CartItem, quantity: number): CartItem[] {
+  const index = items.findIndex((i) =&gt; i.productId === item.productId);
+  if (index === -1) {             <span class="c">// not in the cart yet</span>
+    item.quantity = quantity;
+    items.push(item);
+  } else {                        <span class="c">// already there: increase</span>
+    items[index].quantity += quantity;
+  }
+  return items;
+}</pre>
+  <p><code dir="ltr">findIndex</code> يرجع مكان العنصر في المصفوفة، أو <b><code dir="ltr">-1</code></b> إذا لم يجده.</p>
+
+  <h3>4.6 <code dir="ltr">addItemToCart</code>: الإضافة</h3>
+<pre>addItemToCart(item: CartItem | Product, quantity = 1) {
+  const cart = this.cart() ?? this.createCart();       <span class="c">// 1. existing cart, or a new one</span>
+  if (this.isProduct(item)) {
+    item = this.mapProductToCartItem(item);            <span class="c">// 2. Product -&gt; CartItem</span>
+  }
+  cart.items = this.addOrUpdateItem(cart.items, item, quantity);   <span class="c">// 3. add/increase</span>
+  this.setCart(cart).subscribe();                      <span class="c">// 4. save to API</span>
+}</pre>
+  <ul>
+    <li><code dir="ltr">quantity = 1</code>: قيمة افتراضية. إذا لم نمرر الكمية تكون 1.</li>
+    <li>الـ <code dir="ltr">if</code> هنا <b>خطوة تحويل فقط</b>، وليست اختيارًا بين طريقين. لذلك سطر الإضافة يأتي <b>بعدها</b> وليس داخل <code dir="ltr">else</code>.</li>
+    <li>بعد نجاح الـ POST، الـ <code dir="ltr">tap</code> داخل <code dir="ltr">setCart</code> يحدّث الـ signal، فتتحدّث الشارة.</li>
+  </ul>
+</section>
+
+<section>
+  <h3>4.7 <code dir="ltr">removeItemFromCart</code>: الإنقاص والحذف</h3>
+<pre>removeItemFromCart(productId: number, quantity = 1) {
+  const cart = this.cart();
+  if (!cart) return;                                   <span class="c">// guard clause: no cart</span>
+
+  const index = cart.items.findIndex((i) =&gt; i.productId === productId);
+
+  if (index !== -1) {
+    if (cart.items[index].quantity &gt; quantity) {
+      cart.items[index].quantity -= quantity;          <span class="c">// 3 - 1 = 2</span>
+    } else {
+      cart.items.splice(index, 1);                     <span class="c">// remove the whole row</span>
+    }
+
+    if (cart.items.length === 0) {
+      this.deleteCart();                               <span class="c">// empty cart -&gt; delete it</span>
+    } else {
+      this.setCart(cart).subscribe();                  <span class="c">// otherwise save</span>
+    }
+  }
+}</pre>
+  <p>دالة واحدة تخدم زرّين:</p>
+  <table>
+    <tr><th>الزر</th><th>الاستدعاء</th><th>النتيجة</th></tr>
+    <tr><td>− (إنقاص)</td><td><code dir="ltr">removeItemFromCart(id, 1)</code></td><td>إذا الكمية 3 تصبح 2، وإذا 1 يُحذف الصف</td></tr>
+    <tr><td>Delete</td><td><code dir="ltr">removeItemFromCart(id, item.quantity)</code></td><td>دائمًا يذهب إلى <code dir="ltr">else</code> ويُحذف الصف</td></tr>
+  </table>
+  <ul>
+    <li><b>Guard clause</b>: <code dir="ltr">if (!cart) return;</code> نخرج مبكرًا بدل أن نضع كل الكود داخل <code dir="ltr">if</code> كبير.</li>
+    <li><code dir="ltr">splice(index, 1)</code>: "من المكان <code dir="ltr">index</code> احذف عنصرًا واحدًا".</li>
+  </ul>
+
+  <h3>4.8 <code dir="ltr">deleteCart</code>: حذف السلة كاملة</h3>
+<pre>deleteCart() {
+  this.http.delete(this.baseUrl + 'cart?id=' + this.cart()?.id).subscribe({
+    next: () =&gt; {
+      localStorage.removeItem('cart_id');   <span class="c">// opposite of createCart</span>
+      this.cart.set(null);                  <span class="c">// badge -&gt; 0, cart page -&gt; empty message</span>
+    },
+  });
+}</pre>
+  <div class="box tip"><b class="t">لماذا هنا subscribe داخل الـ Service؟</b>
+  <code dir="ltr">getCart</code> و<code dir="ltr">setCart</code> ترجعان Observable لأن هناك من يحتاج النتيجة أو يريد التحكم (مثل <code dir="ltr">InitService</code>). أما <code dir="ltr">deleteCart</code> فلا أحد يحتاج نتيجتها؛ مهمتها فقط تنظيف السلة، فنشترك داخلها مباشرة.</div>
+
+  <h3>4.9 لماذا السلة الفارغة تُحذف؟</h3>
+  <p>حتى لا تبقى سلال فارغة في Redis بلا فائدة، وحتى يرجع التطبيق لحالة "لا توجد سلة" (<code dir="ltr">null</code>)، فتعرض صفحة السلة رسالة "Your shopping cart is empty".</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="page-break">
+  <h2>5. تحميل السلة عند تشغيل التطبيق: <code dir="ltr">InitService</code></h2>
+  <h3>المشكلة</h3>
+  <p>أضفنا منتجات، ثم أعدنا تحميل الصفحة (F5). كل الذاكرة في Angular تُمسح، فيرجع الـ signal إلى <code dir="ltr">null</code> وتختفي الشارة، رغم أن السلة ما زالت في Redis ورقمها في <code dir="ltr">localStorage</code>.</p>
+
+  <h3>الحل: Service يعمل قبل ظهور التطبيق</h3>
+  <span class="file">client/src/app/core/services/init.service.ts</span>
+<pre>@Injectable({ providedIn: 'root' })
+export class InitService {
+  private cartService = inject(CartService);
+
+  init() {
+    const id = localStorage.getItem('cart_id');
+    if (id) {
+      return this.cartService.getCart(id);   <span class="c">// Observable&lt;Cart&gt;</span>
+    } else {
+      return of(null);                       <span class="c">// Observable that emits null immediately</span>
+    }
+  }
+}</pre>
+  <ul>
+    <li><code dir="ltr">of(null)</code> من <code dir="ltr">rxjs</code>: Observable يرسل <code dir="ltr">null</code> فورًا وينتهي. نستخدمه لأن <code dir="ltr">init()</code> يجب أن ترجع <b>Observable دائمًا</b>، سواء وجدت سلة أم لا، حتى يتعامل المستدعي مع الحالتين بنفس الطريقة.</li>
+  </ul>
+
+  <span class="file">client/src/app/app.config.ts</span>
+<pre>provideAppInitializer(async () =&gt; {
+  const initService = inject(InitService);
+  return lastValueFrom(initService.init());
+}),</pre>
+  <ul>
+    <li><code dir="ltr">provideAppInitializer</code>: "شغّل هذه الدالة <b>قبل</b> بدء التطبيق، وانتظر حتى تنتهي".</li>
+    <li><code dir="ltr">lastValueFrom</code>: يحوّل الـ Observable إلى Promise (لأن الـ initializer ينتظر Promises)، وهو يعمل <b>subscribe بدلًا منا</b>.</li>
+    <li>النتيجة: عندما تظهر الصفحة تكون السلة قد حُمّلت بالفعل، والشارة صحيحة من أول لحظة.</li>
+  </ul>
+  <div class="box tip"><b class="t">نفس الفكرة في IdentityApp_v2</b>هناك استخدمتِ <code dir="ltr">provideAppInitializer</code> لتحميل المستخدم المسجّل (<code dir="ltr">authStatus</code> ثم <code dir="ltr">refreshAppuser</code>) مع <code dir="ltr">firstValueFrom</code>. لطلب HTTP واحد، <code dir="ltr">firstValueFrom</code> و<code dir="ltr">lastValueFrom</code> يعطيان نفس النتيجة لأن الطلب يرسل قيمة واحدة ثم ينتهي.</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="page-break">
+  <h2>6. الـ Components واحدًا واحدًا</h2>
+
+  <h3>6.1 <code dir="ltr">ProductItemComponent</code>: زر الإضافة في بطاقة المنتج</h3>
+  <span class="file">features/shop/product-item/product-item.component.ts</span>
+<pre>export class ProductItemComponent {
+  @Input() product?: Product;
+  cartService = inject(CartService);   <span class="c">// public: used in the HTML</span>
+}</pre>
+  <span class="file">product-item.component.html</span>
+<pre>&lt;mat-card ... routerLink="/shop/{{ product.id }}"&gt;
+  ...
+  &lt;mat-card-actions (click)="$event.stopPropagation()"&gt;
+    &lt;button mat-stroked-button class="w-full" (click)="cartService.addItemToCart(product)"&gt;
+      &lt;mat-icon&gt;add_shopping_cart&lt;/mat-icon&gt;
+      Add to cart
+    &lt;/button&gt;
+  &lt;/mat-card-actions&gt;
+&lt;/mat-card&gt;</pre>
+  <div class="box warn"><b class="t"><code dir="ltr">$event.stopPropagation()</code>: لماذا؟</b>
+  البطاقة كاملة عليها <code dir="ltr">routerLink</code>. الضغطة في المتصفح <b>تصعد (bubble)</b> من الزر إلى العناصر الأب. بدون إيقافها، الضغط على "Add to cart" سيضيف المنتج <b>ثم</b> ينقلنا لصفحة التفاصيل. <code dir="ltr">stopPropagation</code> = "أوقف الضغطة هنا ولا ترسلها للأب".</div>
+  <p>الـ <code dir="ltr">cartService</code> هنا <b>public</b> (بدون <code dir="ltr">private</code>) لأن الـ HTML يستدعيه مباشرة. الـ HTML لا يرى إلا الخصائص العامة.</p>
+
+  <h3>6.2 <code dir="ltr">Header</code>: الشارة</h3>
+  <span class="file">layout/header/header.ts / header.html</span>
+<pre>cartService = inject(CartService);</pre>
+<pre>&lt;a matBadge="{{ cartService.itemCount() }}" matBadgeSize="large"
+   routerLink="/cart" routerLinkActive="active" class="custom-badge mt-2 mr-2"&gt;
+  &lt;mat-icon&gt;shopping_cart&lt;/mat-icon&gt;
+&lt;/a&gt;</pre>
+  <p><code dir="ltr">itemCount</code> هو signal، لذلك نقرؤه بـ <code dir="ltr">()</code>. كلما تغيّرت السلة يتغيّر الرقم تلقائيًا. والرابط يأخذنا لصفحة <code dir="ltr">/cart</code>.</p>
+
+  <h3>6.3 <code dir="ltr">CartComponent</code>: صفحة السلة (الأب)</h3>
+  <span class="file">features/cart/cart.component.ts</span>
+<pre>@Component({
+  selector: 'app-cart',
+  imports: [CartItemComponent, OrderSummaryComponent],
+  ...
+})
+export class CartComponent {
+  cartService = inject(CartService);
+}</pre>
+  <span class="file">cart.component.html</span>
+<pre>&lt;section&gt;
+  @if (cartService.cart()?.items?.length) {
+    &lt;div class="flex w-full items-start gap-6 mt-32"&gt;
+      &lt;div class="w-3/4"&gt;
+        @for (item of cartService.cart()?.items; track item.productId) {
+          &lt;app-cart-item [item]="item"&gt;&lt;/app-cart-item&gt;
+        }
+      &lt;/div&gt;
+      &lt;div class="w-1/4"&gt;
+        &lt;app-order-summary /&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  } @else {
+    &lt;p&gt;Your shopping cart is empty&lt;/p&gt;
+  }
+&lt;/section&gt;</pre>
+  <ul>
+    <li><code dir="ltr">cart()?.items?.length</code>: إذا السلة <code dir="ltr">null</code> أو المصفوفة فارغة، النتيجة <code dir="ltr">undefined</code> أو <code dir="ltr">0</code>، وكلاهما "false"، فنذهب إلى <code dir="ltr">@else</code>.</li>
+    <li>في قوالب Angular: بعد أول <code dir="ltr">?.</code> في السلسلة، كل خطوة تالية قد تكون <code dir="ltr">undefined</code> تحتاج <code dir="ltr">?.</code> أيضًا، وإلا يظهر الخطأ <code dir="ltr">TS2532</code>.</li>
+    <li><code dir="ltr">track item.productId</code>: معرّف فريد لكل صف، حتى يعرف Angular أي صف تغيّر ولا يعيد رسم القائمة كلها.</li>
+    <li>التقسيم <code dir="ltr">w-3/4</code> للمنتجات و<code dir="ltr">w-1/4</code> للملخص.</li>
+  </ul>
+</section>
+
+<section>
+  <h3>6.4 <code dir="ltr">CartItemComponent</code>: صف واحد (الابن)</h3>
+  <span class="file">features/cart/cart-item/cart-item.component.ts</span>
+<pre>export class CartItemComponent {
+  item = input.required&lt;CartItem&gt;();
+  private cartService = inject(CartService);
+
+  incrementQuantity() {
+    this.cartService.addItemToCart(this.item(), 1);
+  }
+  decrementQuantity() {
+    this.cartService.removeItemFromCart(this.item().productId, 1);
+  }
+  removeItemFromCart() {
+    this.cartService.removeItemFromCart(this.item().productId, this.item().quantity);
+  }
+}</pre>
+  <ul>
+    <li><code dir="ltr">input.required&lt;CartItem&gt;()</code>: النسخة الحديثة (signal) من <code dir="ltr">@Input()</code>. <code dir="ltr">required</code> تعني أن الأب <b>يجب</b> أن يمرره، فلا يكون <code dir="ltr">undefined</code> أبدًا ولا نحتاج <code dir="ltr">?</code>. نقرؤه بـ <code dir="ltr">item()</code>.</li>
+    <li>هنا الـ <code dir="ltr">cartService</code> <b>private</b> وهذا صحيح، لأن الـ HTML يستدعي دوال الـ Component فقط وليس الـ Service.</li>
+    <li><code dir="ltr">incrementQuantity</code> يمرر <code dir="ltr">CartItem</code> لـ <code dir="ltr">addItemToCart</code>، وهنا تظهر فائدة <code dir="ltr">isProduct</code>: سيرجع <code dir="ltr">false</code> فلا يحدث تحويل.</li>
+  </ul>
+  <span class="file">cart-item.component.html (مختصر)</span>
+<pre>&lt;a routerLink="/shop/{{ item().productId }}"&gt;
+  &lt;img class="h-20 w-20" src="{{ item().pictureUrl }}" /&gt;
+&lt;/a&gt;
+
+&lt;button mat-icon-button (click)="decrementQuantity()"&gt;
+  &lt;mat-icon class="text-red-600"&gt;remove&lt;/mat-icon&gt;
+&lt;/button&gt;
+&lt;div class="font-semibold text-xl mb-1"&gt;{{ item().quantity }}&lt;/div&gt;
+&lt;button mat-icon-button (click)="incrementQuantity()"&gt;
+  &lt;mat-icon class="text-green-600"&gt;add&lt;/mat-icon&gt;
+&lt;/button&gt;
+
+&lt;p class="font-bold text-xl"&gt;{{ item().price | currency }}&lt;/p&gt;
+&lt;a routerLink="/shop/{{ item().productId }}"&gt;{{ item().productName }}&lt;/a&gt;
+
+&lt;button mat-button class="text-red-700" (click)="removeItemFromCart()"&gt;
+  &lt;mat-icon&gt;delete&lt;/mat-icon&gt; &lt;span&gt;Delete&lt;/span&gt;
+&lt;/button&gt;</pre>
+  <p><b>الـ imports</b>: <code dir="ltr">MatIconModule, CurrencyPipe, RouterLink, MatButtonModule</code>. القاعدة: الـ <code dir="ltr">imports</code> في الـ Component هي كل ما يستخدمه <b>قالبه (HTML)</b>. الـ Service ليس له HTML، فلا يستورد أبدًا شيئًا مثل <code dir="ltr">MatButtonModule</code>.</p>
+  <div class="box warn"><b class="t">تنبيه</b>الـ build لا يشتكي إذا نسيتِ <code dir="ltr">RouterLink</code> أو <code dir="ltr">MatButtonModule</code>؛ Angular يتجاهل الخاصية التي لا يعرفها بصمت. النتيجة: رابط لا يعمل، أو زر بلا تنسيق.</div>
+
+  <h3>6.5 <code dir="ltr">OrderSummaryComponent</code>: ملخص الطلب (مشترك)</h3>
+  <p>وضعناه في <code dir="ltr">shared/components</code> لأن صفحة الـ Checkout (قسم 16) ستعيد استخدامه.</p>
+  <span class="file">shared/components/order-summary/order-summary.component.ts</span>
+<pre>imports: [CurrencyPipe, MatButtonModule, RouterLink],
+...
+cartService = inject(CartService);</pre>
+  <span class="file">order-summary.component.html (مختصر)</span>
+<pre>&lt;dt&gt;Subtotal&lt;/dt&gt;     &lt;dd&gt;{{ cartService.totals()?.subtotal | currency }}&lt;/dd&gt;
+&lt;dt&gt;Discount&lt;/dt&gt;     &lt;dd class="text-green-500"&gt;-{{ cartService.totals()?.discount | currency }}&lt;/dd&gt;
+&lt;dt&gt;Delivery fee&lt;/dt&gt; &lt;dd&gt;{{ cartService.totals()?.shipping | currency }}&lt;/dd&gt;
+&lt;dt&gt;Total&lt;/dt&gt;        &lt;dd&gt;{{ cartService.totals()?.total | currency }}&lt;/dd&gt;
+
+&lt;button mat-flat-button routerLink="/checkout"&gt;Checkout&lt;/button&gt;
+&lt;button mat-button routerLink="/shop"&gt;Continue Shopping&lt;/button&gt;</pre>
+  <ul>
+    <li><code dir="ltr">totals()</code> قد يكون <code dir="ltr">null</code>، لذلك <code dir="ltr">?.</code>.</li>
+    <li>عرض <code dir="ltr">{{ cartService.totals() }}</code> بدون اختيار خاصية يطبع <code dir="ltr">[object Object]</code>، لأنه كائن كامل.</li>
+    <li><code dir="ltr">/checkout</code> غير موجود بعد، فسيذهب إلى not-found حتى قسم 16.</li>
+  </ul>
+</section>
+
+<section>
+  <h3>6.6 <code dir="ltr">ProductDetailsComponent</code>: الكمية و Add/Update</h3>
+  <span class="file">features/shop/product-details/product-details.component.ts</span>
+<pre>cartService = inject(CartService);
+quantityInCart = 0;   <span class="c">// how many are already in the cart</span>
+quantity = 1;         <span class="c">// what the user typed in the box</span>
+
+loadProduct() {
+  ...
+  next: (res) =&gt; {
+    this.product.set(res);
+    this.updateQuantityInBasket();   <span class="c">// needs the product first</span>
+  },
+}
+
+updateQuantityInBasket() {
+  const item = this.cartService.cart()
+    ?.items.find((item) =&gt; item.productId === this.product()?.id);
+  this.quantityInCart = item?.quantity || 0;
+  this.quantity = this.quantityInCart || 1;      <span class="c">// never start at 0</span>
+}
+
+updateCart() {
+  const product = this.product();
+  if (!product) return;
+
+  if (this.quantity &gt; this.quantityInCart) {
+    const itemsToAdd = this.quantity - this.quantityInCart;   <span class="c">// 2 -&gt; 5: add 3</span>
+    this.quantityInCart += itemsToAdd;
+    this.cartService.addItemToCart(product, itemsToAdd);
+  } else {
+    const itemsToRemove = this.quantityInCart - this.quantity;   <span class="c">// 5 -&gt; 1: remove 4</span>
+    this.quantityInCart -= itemsToRemove;
+    this.cartService.removeItemFromCart(product.id, itemsToRemove);
+  }
+}
+
+getButtonText() {
+  return this.quantityInCart &gt; 0 ? 'Update Cart' : 'Add to Cart';
+}</pre>
+  <span class="file">product-details.component.html (الجزء الجديد)</span>
+<pre>&lt;p&gt;You have {{ quantityInCart }} of this item in your cart&lt;/p&gt;
+
+&lt;button mat-flat-button class="match-input-height"
+        (click)="updateCart()"
+        [disabled]="quantity === quantityInCart"&gt;
+  &lt;mat-icon&gt;shopping_cart&lt;/mat-icon&gt;
+  {{ getButtonText() }}
+&lt;/button&gt;
+
+&lt;mat-form-field appearance="outline"&gt;
+  &lt;mat-label&gt;Quantity&lt;/mat-label&gt;
+  &lt;input matInput min="0" type="number" [(ngModel)]="quantity" /&gt;
+&lt;/mat-form-field&gt;</pre>
+  <ul>
+    <li><code dir="ltr">.find()</code> يرجع العنصر نفسه أو <code dir="ltr">undefined</code>، و<code dir="ltr">|| 0</code> احتياط.</li>
+    <li><code dir="ltr">[(ngModel)]</code> ربط في الاتجاهين: الكتابة في الصندوق تغيّر <code dir="ltr">quantity</code> والعكس. يحتاج <code dir="ltr">FormsModule</code>.</li>
+    <li><code dir="ltr">name</code> مطلوبة مع <code dir="ltr">ngModel</code> فقط إذا كان الـ input <b>داخل <code dir="ltr">&lt;form&gt;</code></b> (مثل مربع البحث). هنا لا يوجد form.</li>
+    <li><code dir="ltr">[disabled]</code>: إذا الرقم في الصندوق يساوي ما في السلة، لا يوجد ما يتغيّر، فيصبح الزر رماديًا.</li>
+    <li>انتبهي: <code dir="ltr">quantityInStock</code> كمية المخزن من الـ API، وهي غير <code dir="ltr">quantityInCart</code>.</li>
+  </ul>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="page-break">
+  <h2>7. العلاقات بين الأجزاء (من يستخدم من)</h2>
+
+  <svg class="diagram" direction="ltr" viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg" font-family="Menlo, monospace" font-size="11.5">
+    <defs>
+      <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4f2bd1"/></marker>
+      <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0b7a5c"/></marker>
+      <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4410b"/></marker>
+    </defs>
+    <!-- service -->
+    <rect x="270" y="170" width="180" height="70" rx="10" fill="#efeafd" stroke="#4f2bd1" stroke-width="2"/>
+    <text x="360" y="200" text-anchor="middle" font-weight="bold" fill="#4f2bd1">CartService</text>
+    <text x="360" y="220" text-anchor="middle" fill="#4f2bd1">(root singleton)</text>
+    <!-- init -->
+    <rect x="270" y="20" width="180" height="50" rx="8" fill="#fdf0e6" stroke="#b4410b"/>
+    <text x="360" y="40" text-anchor="middle" fill="#b4410b" font-weight="bold">InitService</text>
+    <text x="360" y="58" text-anchor="middle" fill="#b4410b">app.config initializer</text>
+    <line x1="360" y1="70" x2="360" y2="168" stroke="#b4410b" marker-end="url(#o)"/>
+    <text x="368" y="125" fill="#b4410b">getCart()</text>
+    <!-- api -->
+    <rect x="560" y="180" width="150" height="50" rx="8" fill="#e3f5ee" stroke="#0b7a5c"/>
+    <text x="635" y="203" text-anchor="middle" fill="#0b7a5c" font-weight="bold">API /cart</text>
+    <text x="635" y="220" text-anchor="middle" fill="#0b7a5c">GET POST DELETE</text>
+    <line x1="450" y1="205" x2="558" y2="205" stroke="#0b7a5c" marker-end="url(#g)"/>
+    <!-- left: header, product-item -->
+    <rect x="10" y="40" width="180" height="50" rx="8" fill="#fff" stroke="#4f2bd1"/>
+    <text x="100" y="62" text-anchor="middle" font-weight="bold">Header</text>
+    <text x="100" y="80" text-anchor="middle" fill="#5b6475">reads itemCount()</text>
+    <rect x="10" y="130" width="180" height="50" rx="8" fill="#fff" stroke="#4f2bd1"/>
+    <text x="100" y="152" text-anchor="middle" font-weight="bold">ProductItem</text>
+    <text x="100" y="170" text-anchor="middle" fill="#5b6475">addItemToCart(product)</text>
+    <rect x="10" y="220" width="180" height="60" rx="8" fill="#fff" stroke="#4f2bd1"/>
+    <text x="100" y="242" text-anchor="middle" font-weight="bold">ProductDetails</text>
+    <text x="100" y="258" text-anchor="middle" fill="#5b6475">cart(), add / remove</text>
+    <line x1="190" y1="70" x2="268" y2="180" stroke="#4f2bd1" marker-end="url(#b)"/>
+    <line x1="190" y1="155" x2="268" y2="195" stroke="#4f2bd1" marker-end="url(#b)"/>
+    <line x1="190" y1="250" x2="268" y2="220" stroke="#4f2bd1" marker-end="url(#b)"/>
+    <!-- bottom: cart page tree -->
+    <rect x="240" y="300" width="240" height="40" rx="8" fill="#fff" stroke="#4f2bd1" stroke-width="2"/>
+    <text x="360" y="325" text-anchor="middle" font-weight="bold">CartComponent (/cart)</text>
+    <line x1="360" y1="298" x2="360" y2="242" stroke="#4f2bd1" marker-end="url(#b)"/>
+    <text x="368" y="275" fill="#5b6475">reads cart()</text>
+    <rect x="160" y="370" width="180" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/>
+    <text x="250" y="395" text-anchor="middle">CartItem (x N)</text>
+    <rect x="380" y="370" width="180" height="40" rx="8" fill="#fff" stroke="#4f2bd1"/>
+    <text x="470" y="395" text-anchor="middle">OrderSummary</text>
+    <line x1="320" y1="340" x2="260" y2="368" stroke="#5b6475" stroke-dasharray="4 3"/>
+    <line x1="400" y1="340" x2="460" y2="368" stroke="#5b6475" stroke-dasharray="4 3"/>
+    <text x="175" y="358" fill="#5b6475" font-size="10.5">[item]="item"</text>
+    <path d="M160,390 C 60,390 60,250 268,232" fill="none" stroke="#4f2bd1" marker-end="url(#b)"/>
+    <text x="40" y="330" fill="#5b6475" font-size="10.5">add / remove</text>
+    <path d="M560,390 C 660,390 640,260 452,232" fill="none" stroke="#4f2bd1" marker-end="url(#b)"/>
+    <text x="600" y="330" fill="#5b6475" font-size="10.5">totals()</text>
+  </svg>
+
+  <h3>نوعان من العلاقات</h3>
+  <table>
+    <tr><th>النوع</th><th>كيف</th><th>أمثلة</th></tr>
+    <tr><td><b>Component ← Service</b><br>(حقن)</td><td><code dir="ltr">inject(CartService)</code></td><td>Header، ProductItem، ProductDetails، Cart، CartItem، OrderSummary كلها تحقن نفس النسخة</td></tr>
+    <tr><td><b>أب ← ابن</b><br>(Input)</td><td><code dir="ltr">[item]="item"</code> + <code dir="ltr">input.required()</code></td><td>CartComponent يمرر كل عنصر إلى CartItemComponent</td></tr>
+    <tr><td><b>Service ← Service</b></td><td><code dir="ltr">inject()</code> داخل Service</td><td>InitService يحقن CartService</td></tr>
+    <tr><td><b>Service ← API</b></td><td><code dir="ltr">HttpClient</code></td><td>CartService وحده يكلّم <code dir="ltr">/api/cart</code></td></tr>
+  </table>
+
+  <div class="box tip"><b class="t">لماذا لا يمرر CartComponent الدوال للابن عبر Output؟</b>
+  كان يمكن أن يرسل CartItem حدثًا (<code dir="ltr">output()</code>) للأب، والأب يستدعي الـ Service. لكن لأن الـ Service مشترك (root)، الأبسط أن يحقنه الابن ويستدعيه مباشرة. والنتيجة تصل للجميع عبر الـ signal.</div>
+
+  <h3>ملخص الـ public و private</h3>
+  <table>
+    <tr><th>Component</th><th>cartService</th><th>السبب</th></tr>
+    <tr><td>ProductItem, Header, Cart, OrderSummary</td><td>public</td><td>الـ HTML يستخدم <code dir="ltr">cartService.xxx</code> مباشرة</td></tr>
+    <tr><td>CartItem, ProductDetails</td><td>private (أو public)</td><td>الـ HTML يستدعي دوال الـ Component فقط</td></tr>
+  </table>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="page-break">
+  <h2>8. سيناريوهات كاملة: ماذا يحدث عند كل ضغطة</h2>
+
+  <h3>السيناريو 1: أول "Add to cart" من صفحة المتجر</h3>
+  <div class="step"><div class="num">1</div><div>الضغطة على الزر، و<code dir="ltr">stopPropagation</code> يمنع الانتقال لصفحة التفاصيل.</div></div>
+  <div class="step"><div class="num">2</div><div><code dir="ltr">addItemToCart(product)</code>: <code dir="ltr">cart()</code> هو <code dir="ltr">null</code>، فيُستدعى <code dir="ltr">createCart()</code>: id جديد بـ nanoid ويُحفظ في <code dir="ltr">localStorage</code>.</div></div>
+  <div class="step"><div class="num">3</div><div><code dir="ltr">isProduct</code> = true، فيتحوّل المنتج إلى <code dir="ltr">CartItem</code> بكمية 0.</div></div>
+  <div class="step"><div class="num">4</div><div><code dir="ltr">addOrUpdateItem</code>: <code dir="ltr">findIndex</code> = -1، فتصبح الكمية 1 ويُضاف.</div></div>
+  <div class="step"><div class="num">5</div><div><code dir="ltr">setCart(cart).subscribe()</code>، فيُرسل <code dir="ltr">POST /api/cart</code>، ويحفظه الـ API في Redis ويرجعه.</div></div>
+  <div class="step"><div class="num">6</div><div><code dir="ltr">tap</code> يعمل <code dir="ltr">cart.set(res)</code>، فيُعاد حساب <code dir="ltr">itemCount</code> و<code dir="ltr">totals</code>، وتصبح الشارة <b>1</b>.</div></div>
+
+  <h3>السيناريو 2: إعادة تحميل الصفحة (F5)</h3>
+  <div class="step"><div class="num">1</div><div>Angular يبدأ، و<code dir="ltr">provideAppInitializer</code> يستدعي <code dir="ltr">initService.init()</code> وينتظر.</div></div>
+  <div class="step"><div class="num">2</div><div><code dir="ltr">localStorage</code> فيه <code dir="ltr">cart_id</code>، فيُستدعى <code dir="ltr">getCart(id)</code> ويُرسل <code dir="ltr">GET /api/cart?id=...</code>.</div></div>
+  <div class="step"><div class="num">3</div><div><code dir="ltr">tap</code> يحدّث الـ signal، ثم يظهر التطبيق والشارة صحيحة.</div></div>
+
+  <h3>السيناريو 3: زر + ثم − في صفحة السلة</h3>
+  <div class="step"><div class="num">+</div><div><code dir="ltr">incrementQuantity()</code>، ثم <code dir="ltr">addItemToCart(item, 1)</code>. <code dir="ltr">isProduct</code> = false، فلا تحويل. <code dir="ltr">findIndex</code> يجده، فتزيد الكمية، ثم POST، ثم تتحدّث الكمية في الصف والشارة والمجموع.</div></div>
+  <div class="step"><div class="num">−</div><div><code dir="ltr">decrementQuantity()</code>، ثم <code dir="ltr">removeItemFromCart(id, 1)</code>. إذا الكمية &gt; 1 تنقص، وإلا <code dir="ltr">splice</code> يحذف الصف. ثم POST.</div></div>
+
+  <h3>السيناريو 4: حذف آخر منتج</h3>
+  <div class="step"><div class="num">1</div><div><code dir="ltr">removeItemFromCart</code>، ثم <code dir="ltr">splice</code>، فيصبح <code dir="ltr">items.length === 0</code>.</div></div>
+  <div class="step"><div class="num">2</div><div><code dir="ltr">deleteCart()</code>، فيُرسل <code dir="ltr">DELETE /api/cart?id=...</code>.</div></div>
+  <div class="step"><div class="num">3</div><div>يُحذف <code dir="ltr">cart_id</code> من <code dir="ltr">localStorage</code>، و<code dir="ltr">cart.set(null)</code>.</div></div>
+  <div class="step"><div class="num">4</div><div>الشارة تصبح <b>0</b>، والصفحة تعرض "Your shopping cart is empty" تلقائيًا.</div></div>
+
+  <h3>السيناريو 5: صفحة تفاصيل المنتج</h3>
+  <div class="step"><div class="num">1</div><div>يُحمّل المنتج، ثم <code dir="ltr">updateQuantityInBasket()</code>: لنفرض أن في السلة 2، فيكون <code dir="ltr">quantityInCart = 2</code> و<code dir="ltr">quantity = 2</code>. الزر "Update Cart" ومعطّل.</div></div>
+  <div class="step"><div class="num">2</div><div>تكتبين 5، فيتفعّل الزر. عند الضغط: 5 &gt; 2، فـ <code dir="ltr">itemsToAdd = 3</code>، ثم <code dir="ltr">addItemToCart(product, 3)</code>.</div></div>
+  <div class="step"><div class="num">3</div><div>تكتبين 1، فـ <code dir="ltr">itemsToRemove = 4</code>، ثم <code dir="ltr">removeItemFromCart(id, 4)</code>.</div></div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="page-break">
+  <h2>9. الـ Routing والتنسيقات (Styles)</h2>
+  <h3>9.1 الـ Route</h3>
+  <span class="file">app.routes.ts</span>
+<pre>{ path: 'shop/:id', component: ProductDetailsComponent },
+{ path: 'cart', component: CartComponent },          <span class="c">// new</span>
+...
+{ path: '**', redirectTo: 'not-found' },             <span class="c">// always LAST</span></pre>
+  <p>الـ routes تُفحص من الأعلى للأسفل، لذلك <code dir="ltr">'**'</code> (أي رابط) يجب أن يكون آخرها، وإلا سيلتقط <code dir="ltr">/cart</code> قبل أن يصل إليه.</p>
+
+  <h3>9.2 أوامر الإنشاء التي استخدمناها</h3>
+<pre>ng g s core/services/cart --type=service --skip-tests
+ng g s core/services/init --type=service --skip-tests
+ng g c features/cart --type=component --skip-tests
+ng g c features/cart/cart-item --type=component --skip-tests
+ng g c shared/components/order-summary --type=component --skip-tests
+npm install nanoid</pre>
+
+  <h3>9.3 تصحيحات التنسيق الأخيرة</h3>
+  <table>
+    <tr><th>الملف</th><th>المشكلة</th><th>الحل</th></tr>
+    <tr><td><code dir="ltr">header.html</code></td><td>الصورة عليها <code dir="ltr">class</code> مرتين، والمتصفح يأخذ الأولى فقط</td><td>دمجهما: <code dir="ltr">class="max-h-16 cursor-pointer"</code></td></tr>
+    <tr><td><code dir="ltr">header.html</code></td><td>الهيدر يختفي عند التمرير</td><td><code dir="ltr">fixed top-0 z-50</code></td></tr>
+    <tr><td><code dir="ltr">app.html</code></td><td>الهيدر الثابت يغطي أعلى الصفحة، وبقي عنوان "Welcome" القديم</td><td><code dir="ltr">mt-24</code> وحذف الـ h2</td></tr>
+    <tr><td><code dir="ltr">custom-theme.scss</code></td><td>خط عمودي يقطع عنوان حقل Quantity (تعارض Tailwind مع Material)</td><td><code dir="ltr">.mdc-notched-outline__notch { border-right-style: none !important; }</code></td></tr>
+  </table>
+  <p>وفي <code dir="ltr">product-details.component.css</code>: <code dir="ltr">.match-input-height</code> يجعل الزر بنفس ارتفاع حقل الإدخال باستخدام متغيّر Material <code dir="ltr">--mat-form-field-container-height</code>.</p>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="page-break">
+  <h2>10. أخطاء وقعنا فيها وماذا تعلّمنا منها</h2>
+  <table>
+    <tr><th>الخطأ</th><th>لماذا خطأ</th><th>الصحيح</th></tr>
+    <tr><td><code dir="ltr">nanoid</code> غير معرّف رغم التثبيت</td><td>التثبيت لا يكفي</td><td><code dir="ltr">import { nanoid } from 'nanoid';</code></td></tr>
+    <tr><td><code dir="ltr">get&lt;CartItem&gt;</code> في getCart</td><td>الرد سلة كاملة وليس عنصرًا</td><td><code dir="ltr">get&lt;Cart&gt;</code></td></tr>
+    <tr><td>POST بدون <code dir="ltr">'cart'</code> في الرابط</td><td>يذهب إلى <code dir="ltr">/api/</code></td><td><code dir="ltr">baseUrl + 'cart'</code></td></tr>
+    <tr><td>الإضافة داخل <code dir="ltr">else</code> بعد <code dir="ltr">isProduct</code></td><td>المنتج يتحوّل ثم لا يُضاف</td><td>سطر الإضافة بعد الـ <code dir="ltr">if</code></td></tr>
+    <tr><td>نسيان <code dir="ltr">setCart(...).subscribe()</code></td><td>طلب HTTP لا يُرسل بدون subscribe</td><td>أضيفي <code dir="ltr">.subscribe()</code></td></tr>
+    <tr><td><code dir="ltr">routerLink="'shop/item().productId'"</code></td><td>نص حرفي، بدون <code dir="ltr">{{ }}</code>، وبدون <code dir="ltr">/</code></td><td><code dir="ltr">routerLink="/shop/{{ item().productId }}"</code></td></tr>
+    <tr><td>نسيان <code dir="ltr">RouterLink</code> و<code dir="ltr">MatButtonModule</code></td><td>Angular يتجاهلها بصمت</td><td>أضيفيها لـ <code dir="ltr">imports</code> الـ Component</td></tr>
+    <tr><td><code dir="ltr">@if (cart())</code> فقط</td><td>سلة موجودة لكن فارغة تعرض قائمة فارغة</td><td><code dir="ltr">cart()?.items?.length</code></td></tr>
+    <tr><td><code dir="ltr">cart()?.items.length</code></td><td>خطأ TS2532 في القالب</td><td><code dir="ltr">items?.length</code></td></tr>
+    <tr><td><code dir="ltr">track item</code></td><td>يعمل لكن الأفضل معرّف فريد</td><td><code dir="ltr">track item.productId</code></td></tr>
+    <tr><td>تبديل دالتي − و Delete</td><td>اسم الأيقونة <code dir="ltr">remove</code> لكن وظيفتها الإنقاص</td><td>− يستدعي <code dir="ltr">decrementQuantity</code></td></tr>
+    <tr><td><code dir="ltr">{{ cartService.totals() }}</code></td><td>يطبع <code dir="ltr">[object Object]</code></td><td><code dir="ltr">totals()?.total | currency</code></td></tr>
+    <tr><td><code dir="ltr">product.quantityInStock</code></td><td>هذه كمية المخزن</td><td><code dir="ltr">quantityInCart</code></td></tr>
+    <tr><td><code dir="ltr">&lt;p&gt;</code> داخل <code dir="ltr">&lt;h1&gt;</code></td><td>HTML غير صالح</td><td>عنصر واحد فقط</td></tr>
+  </table>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="page-break">
+  <h2>11. ملخص المفاهيم الجديدة</h2>
+  <table>
+    <tr><th>المفهوم</th><th>معناه باختصار</th><th>أين استخدمناه</th></tr>
+    <tr><td><code dir="ltr">signal()</code></td><td>قيمة تفاعلية، كل من يقرؤها يتحدّث عند تغيّرها</td><td><code dir="ltr">cart</code></td></tr>
+    <tr><td><code dir="ltr">computed()</code></td><td>signal محسوب من signals أخرى، للقراءة فقط</td><td><code dir="ltr">itemCount</code>، <code dir="ltr">totals</code></td></tr>
+    <tr><td><code dir="ltr">input.required()</code></td><td>Input حديث (signal) وإلزامي</td><td><code dir="ltr">CartItemComponent.item</code></td></tr>
+    <tr><td><code dir="ltr">tap</code></td><td>تأثير جانبي داخل pipe بدون تغيير القيمة</td><td>getCart / setCart</td></tr>
+    <tr><td><code dir="ltr">of()</code></td><td>Observable يرسل قيمة فورًا</td><td><code dir="ltr">of(null)</code> في InitService</td></tr>
+    <tr><td><code dir="ltr">lastValueFrom</code></td><td>Observable إلى Promise، ويشترك تلقائيًا</td><td>app initializer</td></tr>
+    <tr><td><code dir="ltr">provideAppInitializer</code></td><td>كود يعمل قبل بدء التطبيق</td><td>تحميل السلة</td></tr>
+    <tr><td><code dir="ltr">localStorage</code></td><td>تخزين نصي دائم في المتصفح</td><td><code dir="ltr">cart_id</code></td></tr>
+    <tr><td>Type Guard <code dir="ltr">x is T</code></td><td>دالة تخبر TypeScript بنوع المتغير</td><td><code dir="ltr">isProduct</code></td></tr>
+    <tr><td><code dir="ltr">reduce</code></td><td>تجميع مصفوفة في قيمة واحدة</td><td>العدد والمجموع</td></tr>
+    <tr><td><code dir="ltr">findIndex</code> / <code dir="ltr">find</code></td><td>مكان العنصر (أو -1) / العنصر نفسه (أو undefined)</td><td>الإضافة، الحذف، التفاصيل</td></tr>
+    <tr><td><code dir="ltr">splice</code></td><td>حذف عناصر من مصفوفة بالمكان</td><td>حذف صف</td></tr>
+    <tr><td><code dir="ltr">$event.stopPropagation()</code></td><td>إيقاف صعود الضغطة للأب</td><td>بطاقة المنتج</td></tr>
+    <tr><td><code dir="ltr">[disabled]</code></td><td>تعطيل زر بشرط</td><td>Update Cart</td></tr>
+    <tr><td>Guard clause</td><td><code dir="ltr">if (!x) return;</code> خروج مبكر</td><td>removeItemFromCart، updateCart</td></tr>
+    <tr><td><code dir="ltr">?.</code> و <code dir="ltr">??</code> و <code dir="ltr">||</code></td><td>وصول آمن / بديل لـ null أو undefined / بديل لأي قيمة falsy</td><td>في كل مكان</td></tr>
+  </table>
+
+  <div class="box tip" style="margin-top:18px">
+    <b class="t">ماذا بعد؟</b>
+    القسم 15 (Identity): تسجيل الدخول والتسجيل بالـ forms، والـ guards، وإظهار المستخدم في الهيدر. ستضيفين <code dir="ltr">AccountService</code> إلى <code dir="ltr">InitService</code> بجانب السلة، بنفس الفكرة التي تعلّمتِها هنا.
+  </div>
+</section>
+
+</body>
+</html>

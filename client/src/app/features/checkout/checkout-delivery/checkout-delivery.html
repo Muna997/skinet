@@ -1,0 +1,22 @@
+<div class="w-full">
+  <mat-radio-group
+    class="grid grid-cols-2 gap-4"
+    (change)="updateDeliveryMethod($event.value)"
+    [value]="cartService.selectedDelivery()"
+  >
+    @for (checkout of checkoutService.deliveryMethods; track checkout.id) {
+      <label class="p-3 border border-gray-200 cursor-pointer w-full h-full hover:bg-purple-100">
+        <mat-radio-button class="w-full h-full" [value]="checkout">
+          <div class="flex flex-col w-full h-full">
+            <strong>
+              {{ checkout.shortName }}
+              -
+              {{ checkout.price | currency }}
+            </strong>
+            <span class="text-sm"> {{ checkout.description }}</span>
+          </div>
+        </mat-radio-button>
+      </label>
+    }
+  </mat-radio-group>
+</div>
